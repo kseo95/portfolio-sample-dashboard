@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포트폴리오 대시보드 샘플 화면</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<style>
+:root {
+  --bg: #0d1117;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --card: #161b22;
+  --accent: #3b82f6;
+  --danger: #e66767;
+  --profit: #4fae5f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-size: 14px;
+}
+header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header h1 { font-size: 18px; margin: 0; }
+.header-right { display: flex; align-items: center; gap: 14px; }
+#fxDisplay { color: var(--muted); font-size: 12px; }
+#logoutBtn {
+  display: none;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#logoutBtn:hover { color: var(--text); border-color: var(--muted); }
+
+main {
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+#loginCard {
+  width: 100%;
+  max-width: 360px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  align-self: flex-start;
+}
+#loginCard h2 { font-size: 16px; margin: 0 0 4px; }
+#loginCard p.hint { color: var(--muted); font-size: 12px; margin: 0 0 20px; line-height: 1.5; }
+#loginCard .remember-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; cursor: pointer; }
+#loginCard #forgetBtn { display: block; margin-top: 10px; background: none; border: none; color: var(--muted); font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0; }
+#loginCard label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+#loginCard input {
+  width: 100%;
+  padding: 9px 10px;
+  margin-bottom: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+}
+#loginCard input:focus { outline: none; border-color: var(--accent); }
+#loginCard button {
+  width: 100%;
+  padding: 10px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#loginCard button:disabled { opacity: 0.6; cursor: default; }
+#loginError {
+  display: none;
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+#connectedView { display: none; width: 100%; max-width: 860px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card h2 { font-size: 15px; margin: 0 0 12px; }
+.card h2 .sub { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.currency-toggle, .currency-switch {
+  display: inline-flex;
+  margin-left: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.currency-toggle button, .currency-switch button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.currency-toggle button + button, .currency-switch button + button { border-left: 1px solid var(--border); }
+.currency-toggle button.active, .currency-switch button.active { background: var(--accent); color: #fff; }
+
+.cash-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.cash-box { border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.cash-box .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.cash-box .value { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.cash-box .line { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; line-height: 1.9; }
+.cash-box .line span:first-child { color: var(--muted); }
+#summaryCards { display: flex; gap: 12px; margin-bottom: 16px; }
+#summaryCards .stat { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+#summaryCards .stat .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+#summaryCards .stat .value { font-size: 18px; font-weight: 700; }
+
+/* 두 도넛을 동시에 보여주면 legend 길이 차이 때문에 크기/정렬이 서로 달라 보여서,
+   탭으로 하나씩만 보여주는 방식으로 바꿈 - 비교할 대상이 없어지므로 문제 자체가 사라짐. */
+.chart-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.chart-tabs .chart-tab {
+  flex: 1;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chart-tabs .chart-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chart-tabs .chart-tab:not(.active):hover { color: var(--text); border-color: var(--muted); }
+.chart-wrap { position: relative; height: 260px; } /* 두 차트가 항상 같은 크기로 그려지도록 고정 높이 */
+.chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+.profit { color: var(--profit); }
+.muted { color: var(--muted); }
+.error-banner {
+  display: none; color: var(--danger); background: var(--card); border: 1px solid var(--danger);
+  border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px;
+}
+.loss { color: var(--danger); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+tbody tr:last-child td { border-bottom: none; }
+.empty-row td { color: var(--muted); text-align: left; }
+
+details.settings summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  user-select: none;
+}
+details.settings summary:hover { color: var(--text); }
+.cash-symbol-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; }
+.cash-symbol-row .name { color: var(--muted); }
+.cash-symbol-row .unheld-tag { color: var(--muted); font-size: 11px; }
+.cash-symbol-row button.unset {
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 5px; padding: 2px 8px; font-size: 11px; cursor: pointer; margin-left: auto;
+}
+.cash-symbol-row button.unset:hover { color: var(--danger); border-color: var(--danger); }
+#saveCashSymbolsBtn, #saveCoreSymbolsBtn {
+  margin-top: 12px; padding: 7px 14px; background: var(--accent); color: #fff;
+  border: none; border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+#saveCashSymbolsBtn:disabled, #saveCoreSymbolsBtn:disabled { opacity: 0.6; cursor: default; }
+#cashSymbolsSaved, #coreSymbolsSaved { color: var(--muted); font-size: 12px; margin-left: 10px; display: none; }
+
+.rb-category-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr 80px auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+}
+.rb-category-row input {
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  width: 100%;
+}
+.rb-category-row input:focus { outline: none; border-color: var(--accent); }
+/* rb-category-row 전용이 아니라 어디서든 쓰는 공용 삭제 버튼 스타일(ma-rule-row 등도 재사용) */
+button.rb-remove {
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 5px; padding: 4px 8px; font-size: 11px; cursor: pointer;
+}
+button.rb-remove:hover { color: var(--danger); border-color: var(--danger); }
+.rb-add {
+  margin-top: 8px; background: transparent; border: 1px dashed var(--border); color: var(--muted);
+  border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; width: 100%;
+}
+.rb-add:hover { color: var(--text); border-color: var(--muted); }
+.rb-rest-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.rb-rest-row input { width: 80px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+.rb-hint { color: var(--muted); font-size: 11px; }
+.rb-sum { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.rb-sum.warn { color: var(--danger); }
+.rb-error { display: none; color: var(--danger); font-size: 12px; margin-bottom: 8px; }
+.rb-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.rb-actions button { padding: 7px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+#saveRebalanceBtn { background: var(--accent); color: #fff; border: none; }
+#saveRebalanceBtn:disabled { opacity: 0.6; cursor: default; }
+#resetRebalanceBtn { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+#resetRebalanceBtn:hover { color: var(--text); border-color: var(--muted); }
+#rebalanceSaved { color: var(--muted); font-size: 12px; display: none; }
+.rb-plan-status { margin: 10px 0; font-size: 13px; font-weight: 600; }
+.rb-plan-status.ready { color: var(--profit); }
+.rb-plan-status.warn { color: var(--danger); }
+.rb-plan-totals { margin-top: 10px; color: var(--text); font-size: 12px; }
+.rb-plan-warnings { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+.watchlist-search { position: relative; margin-bottom: 14px; }
+.watchlist-search input {
+  width: 100%; padding: 9px 10px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-size: 13px;
+}
+.watchlist-search input:focus { outline: none; border-color: var(--accent); }
+.watchlist-suggestions {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 10;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  max-height: 220px; overflow-y: auto;
+}
+.watchlist-suggestions .item {
+  display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px;
+  cursor: pointer; font-size: 13px;
+}
+.watchlist-suggestions .item:hover { background: var(--bg); }
+.watchlist-suggestions .item .sym { color: var(--muted); font-size: 12px; }
+.watchlist-suggestions .empty { padding: 8px 12px; color: var(--muted); font-size: 12px; }
+.watchlist-remove {
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 5px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+}
+.watchlist-remove:hover { color: var(--danger); border-color: var(--danger); }
+
+
+.strategy-stage-row {
+  display: grid; grid-template-columns: 110px 130px auto; gap: 8px; align-items: center; padding: 6px 0;
+}
+.strategy-stage-row input {
+  padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; width: 100%;
+}
+.strategy-stage-row input:focus { outline: none; border-color: var(--accent); }
+.strategy-stage-badge {
+  display: inline-block; padding: 2px 7px; margin: 1px 3px 1px 0; border-radius: 4px; font-size: 11px;
+  border: 1px solid var(--border); color: var(--muted);
+}
+.strategy-stage-badge.broken { background: var(--accent); color: #fff; border-color: var(--accent); }
+#saveStrategyConfigBtn { background: var(--accent); color: #fff; border: none; }
+#saveStrategyConfigBtn:disabled { opacity: 0.6; cursor: default; }
+
+.strategy-template-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 6px; margin-bottom: 6px; font-size: 13px; cursor: pointer;
+}
+.strategy-template-row:hover { border-color: var(--muted); }
+.strategy-template-row.active { border-color: var(--accent); }
+.strategy-template-row .meta { color: var(--muted); font-size: 12px; margin-left: auto; }
+.strategy-step-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-bottom: 6px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+}
+.strategy-step-row select, .strategy-step-row input {
+  padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); font-size: 12px;
+}
+.strategy-step-row .params { display: flex; flex-wrap: wrap; gap: 8px; }
+.strategy-step-row .params label { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.strategy-step-row .params input { width: 80px; }
+.strategy-step-row .buy-pct { width: 70px; margin-left: auto; }
+.strategy-step-row .help { flex-basis: 100%; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.strategy-assign-row {
+  display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--border);
+}
+.strategy-assign-row:last-child { border-bottom: none; }
+.strategy-assign-row .meta { color: var(--muted); font-size: 12px; margin-left: auto; margin-right: 8px; }
+.strategy-assign-row .pos-pct { width: 70px; margin-right: 8px; }
+.strategy-sub { color: var(--muted); font-size: 11px; display: block; }
+#strategyTplCycleEnabled { width: auto; }
+.strategy-cycle-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; color: var(--muted); }
+.strategy-cycle-row input {
+  width: 70px; padding: 5px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px;
+}
+.strategy-table-wrap { overflow-x: auto; margin-top: 16px; }
+.strategy-table-wrap table { margin-top: 0; }
+.strategy-table-wrap td { vertical-align: top; }
+.strategy-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.strategy-badges .strategy-stage-badge { margin: 0; }
+/* 페이지 탭 (포트폴리오 / 주간 리포트) */
+
+/* 주간 리포트 */
+.wr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.wr-head .period { font-size: 15px; font-weight: 600; }
+.wr-head .period .sub { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
+.wr-head button {
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+}
+.wr-head button:hover { color: var(--text); border-color: var(--muted); }
+.wr-head button:disabled { opacity: 0.6; cursor: default; }
+.wr-status { color: var(--muted); font-size: 13px; padding: 12px 0; }
+.wr-status.error { color: var(--danger); }
+.wr-legend { color: var(--muted); font-size: 12px; line-height: 1.7; margin-top: 8px; }
+.wr-legend b { color: var(--text); font-weight: 500; }
+.wr-summary { font-size: 13px; line-height: 1.8; }
+.wr-summary .label { color: var(--muted); display: inline-block; min-width: 150px; }
+.wr-summary .none { color: var(--muted); }
+.wr-scroll { overflow-x: auto; }
+.wr-table td.nm .sym { color: var(--muted); font-size: 11px; margin-left: 6px; }
+.wr-table td.nm .stale { color: var(--danger); font-size: 11px; margin-left: 6px; }
+.wr-table td.broken-all { background: rgba(230, 103, 103, 0.16); }
+.wr-table td.broken-some { background: rgba(234, 179, 8, 0.14); }
+.wr-table td.err { color: var(--danger); text-align: left; }
+.wr-cross { font-size: 12px; margin-right: 4px; }
+.wr-cross.up { color: var(--profit); }
+.wr-cross.down { color: var(--danger); }
+.wr-note { color: var(--muted); font-size: 11px; margin-top: 8px; }
+.wr-account { margin-top: 10px; font-size: 14px; }
+.wr-account b { font-size: 16px; }
+ul.wr-comments { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7; }
+ul.wr-comments li::marker { color: var(--accent); }
+
+/* 주간 리포트 설정 */
+.wr-common-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); margin: 12px 0; }
+.wr-common-row input, .wr-group-head input, .wr-group-head select, .wr-item-row input, .wr-item-row select {
+  padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px;
+}
+.wr-common-row input:focus, .wr-group-head input:focus, .wr-item-row input:focus { outline: none; border-color: var(--accent); }
+.wr-group { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 10px; }
+.wr-group-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wr-group-head input { flex: 1; min-width: 160px; }
+.wr-item-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.wr-item-row input.sym { width: 110px; text-transform: uppercase; }
+.wr-item-row input.lbl { flex: 1; min-width: 120px; }
+.wr-group button.rb-add { width: auto; }
+#wrSaveBtn { background: var(--accent); color: #fff; border: none; }
+#wrSaveBtn:disabled { opacity: 0.6; cursor: default; }
+#wrResetBtn { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+#wrResetBtn:hover { color: var(--text); border-color: var(--muted); }
+#wrSaved { color: var(--muted); font-size: 12px; display: none; }
+
+/* 거래 */
+.trades-summary { width: auto; min-width: 60%; margin-bottom: 4px; }
+.trades-summary td, .trades-summary th { padding: 5px 14px 5px 0; }
+
+/* Agent */
+.agent-hero { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px; }
+.agent-hero h2 { margin:0 0 5px; font-size:20px; }
+.agent-hero p { margin:0; color:var(--muted); font-size:13px; }
+.agent-mode { color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:5px 10px; font-size:11px; white-space:nowrap; }
+.agent-samples { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.agent-samples button { background:var(--bg); color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:7px 11px; cursor:pointer; }
+.agent-samples button:hover { color:var(--text); border-color:var(--muted); }
+.agent-query-row { display:flex; gap:8px; }
+.agent-query-row input { flex:1; min-width:0; padding:11px 12px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; }
+.agent-query-row input:focus { outline:none; border-color:var(--accent); }
+.agent-query-row button { border:0; border-radius:7px; padding:0 18px; background:var(--accent); color:#fff; cursor:pointer; }
+.agent-query-row button:disabled { opacity:.6; cursor:default; }
+.agent-config-row { display:grid; grid-template-columns:2fr 1fr; gap:10px; margin:12px 0; }
+.agent-config-row label { color:var(--muted); font-size:11px; }
+.agent-config-row input { display:block; box-sizing:border-box; width:100%; margin-top:5px; padding:8px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; }
+.agent-config-row input:focus { outline:none; border-color:var(--accent); }
+.agent-conversation { display:grid; gap:8px; margin-bottom:12px; }
+.agent-message { max-width:88%; padding:9px 11px; border-radius:9px; font-size:12px; line-height:1.55; white-space:pre-wrap; }
+.agent-message.user { justify-self:end; background:var(--accent); color:#fff; }
+.agent-message.assistant { justify-self:start; background:var(--bg); border:1px solid var(--border); }
+.agent-clear { float:right; margin-top:8px; border:0; background:transparent; color:var(--muted); font-size:11px; cursor:pointer; }
+.agent-answer-text { white-space:pre-wrap; font-size:13px; line-height:1.7; }
+.agent-trace { display:grid; gap:8px; }
+.agent-step { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--border); border-radius:7px; }
+.agent-step > span { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; font-size:11px; }
+.agent-step b, .agent-step small { display:block; }
+.agent-step b { font-size:12px; }
+.agent-step small, .agent-empty { color:var(--muted); font-size:11px; margin-top:2px; }
+.agent-answer { margin:0; padding-left:20px; line-height:1.8; font-size:13px; }
+.agent-answer li::marker { color:var(--accent); }
+.agent-limits { margin-top:16px; padding-top:12px; border-top:1px solid var(--border); color:var(--muted); font-size:11px; line-height:1.6; }
+.agent-limits ul { margin:5px 0 0; padding-left:18px; }
+@media (max-width: 600px) { .agent-hero { flex-direction:column; } .agent-query-row { flex-direction:column; } .agent-query-row button { padding:10px; } .agent-config-row { grid-template-columns:1fr; } }
+
+/* Agent 답변 구역 사이 간격(빈 항목) */
+.agent-gap { list-style: none; height: 8px; }
+
+/* Agent 답변 표 */
+.agent-table-title { margin: 22px 0 8px; font-size: 14px; font-weight: 600; }
+.agent-table-title:first-of-type { margin-top: 14px; }
+.agent-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.agent-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.agent-table th { padding: 10px 14px; background: rgba(127,127,127,.10); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.agent-table td { padding: 11px 14px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.agent-table tbody tr:last-child td { border-bottom: 0; }
+.agent-table tbody tr:nth-child(even) td { background: rgba(127,127,127,.045); }
+.agent-table tbody tr:hover td { background: rgba(59,130,246,.10); }
+.agent-table tfoot td { padding: 11px 14px; font-weight: 600; background: rgba(127,127,127,.10); border-top: 2px solid var(--border); border-bottom: 0; }
+.agent-table th:first-child, .agent-table td:first-child { text-align: left; font-weight: 600; }
+.agent-badge { display: inline-block; min-width: 46px; text-align: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.agent-badge.buy { color: var(--profit); background: rgba(79,174,95,.16); }
+.agent-badge.sell { color: var(--danger); background: rgba(230,103,103,.16); }
+.agent-meter { display: inline-block; vertical-align: middle; width: 56px; height: 6px; margin-right: 8px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; }
+.agent-meter > span { display: block; height: 100%; background: var(--accent); }
+.agent-meter-num { display: inline-block; min-width: 56px; text-align: right; }
+.agent-table td.cell-down { color: var(--danger); font-weight: 600; }
+.agent-table td.cell-warn { color: #d9a441; }
+.agent-table td.cell-muted { color: var(--muted); font-style: italic; }
+.agent-table td.cell-strong { font-weight: 600; }
+
+/* Agent 답변 표: 뉴스(링크) 칸과 이번 주 등락 색 */
+.agent-table td.cell-wrap { white-space: normal; min-width: 320px; max-width: 680px; line-height: 1.5; }
+.agent-table td.cell-up { color: var(--profit); font-weight: 600; }
+.agent-news-item { margin: 3px 0; }
+.agent-news-meta { font-size: 11px; white-space: nowrap; }
+.agent-link { color: var(--accent); text-decoration: none; }
+.agent-link:hover { text-decoration: underline; }
+
+.agent-line { margin: 2px 0; }
+
+/* 칸이 적은 표는 가로로 늘이지 않는다 */
+.agent-table-wrap.compact { display: inline-block; max-width: 100%; }
+.agent-table-wrap.compact .agent-table { width: auto; min-width: 340px; }
+
+.agent-table td.cell-wrap-multi { white-space: normal; min-width: 170px; max-width: 300px; line-height: 1.5; vertical-align: top; }
+
+/* Agent 답변 그래프 */
+.agent-chart { margin: 14px 0; padding: 12px 14px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(127,127,127,.04); }
+.agent-chart-head { margin-bottom: 6px; font-size: 14px; line-height: 1.5; }
+.agent-chart-head .muted { font-size: 12px; font-weight: 400; }
+.agent-chart-caption { margin-top: 6px; font-size: 12px; line-height: 1.5; }
+
+/* 전략 연구 탭 */
+.research-warn { border: 1px solid var(--danger); border-left-width: 4px; background: rgba(230,103,103,.08); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+.research-warn ul { margin: 6px 0 0; padding-left: 18px; color: var(--text); }
+.research-filter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.research-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.research-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+.research-card .t { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; }
+.research-card .big { font-size: 20px; font-weight: 700; margin-top: 6px; }
+.research-card .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.research-card.nodata { opacity: .7; border-style: dashed; }
+.research-badge { font-size: 11px; padding: 1px 8px; border-radius: 9px; background: rgba(59,130,246,.18); color: var(--accent); }
+.research-badge.warn { background: rgba(210,153,34,.2); color: #d29922; }
+.research-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+.research-search { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+#researchRows tr { cursor: pointer; }
+#researchRows tr:hover { background: rgba(59,130,246,.08); }
+.research-detail { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: 13px; line-height: 1.55; }
+.research-detail h3 { margin: 0 0 6px; font-size: 15px; }
+.research-detail dt { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.research-detail dd { margin: 2px 0 0; white-space: pre-wrap; }
+
+/* 8:2 모의 포트폴리오(전략 연구 탭) */
+.mp-h { margin: 14px 0 6px; font-size: 14px; }
+.mp-details { margin-top: 8px; font-size: 13px; }
+.mp-details summary { cursor: pointer; color: var(--muted); }
+.mp-settings { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.mp-ok { color: var(--up, #2f9e6a); font-weight: 600; }
+.mp-bad { color: var(--down, #d4503f); font-weight: 600; }
+#mpCard .research-panels, #mpLedgerCard .research-panels, #mpIntraCard .research-panels { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+#mpCard .research-cards { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+
+/* 기준 ETF 연결 */
+.ref-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ref-row input { flex: 1; min-width: 0; padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; text-transform: uppercase; }
+.ref-tag { color: var(--accent); font-size: 11px; margin-left: 6px; }
+#saveReferencesBtn { padding: 7px 14px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; }
+#saveReferencesBtn:disabled { opacity: 0.6; cursor: default; }
+
+/* 코어 분할매수 */
+.cs-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+.cs-table th, .cs-table td { border-bottom: 1px solid var(--border); padding: 7px 8px; text-align: right; vertical-align: top; }
+.cs-table tbody th, .cs-table thead th:first-child { text-align: left; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.cs-table td.cs-broken { background: rgba(234, 179, 8, 0.14); }
+.cs-table tr.cs-section th, .cs-table tr.cs-section td { border-top: 2px solid var(--muted); }
+.cs-tag { color: var(--accent); font-size: 11px; }
+.cs-sub { color: var(--muted); font-size: 11px; margin: 4px 0; }
+.cs-signal + .cs-signal { margin-top: 6px; }
+.cs-lot { line-height: 1.8; }
+.cs-lot input { width: 90px; margin: 0 6px; }
+.cs-lot input, .cs-param input { padding: 5px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 12px; }
+.cs-lot button, #csSaveBtn { padding: 6px 12px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.cs-param { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; flex-wrap: wrap; }
+.cs-param label { min-width: 150px; color: var(--muted); }
+.cs-param input { width: 70px; }
+.cs-warning { border: 1px solid var(--danger); color: var(--danger); border-radius: 6px; padding: 8px 10px; font-size: 12.5px; margin-top: 8px; }
+
+/* ---------- ERP 레이아웃 (로그인 뒤: 왼쪽 메뉴 + 내용) ---------- */
+body.app main { display: block; padding: 0; }
+body.app #connectedView { max-width: none; }
+.erp { display: flex; align-items: stretch; min-height: calc(100vh - 58px); }
+.erp-nav { flex: 0 0 180px; background: var(--card); border-right: 1px solid var(--border); padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+.erp-nav .page-tab { text-align: left; background: transparent; border: none; border-left: 3px solid transparent; border-radius: 4px; color: var(--muted); font-size: 13px; padding: 9px 12px; cursor: pointer; }
+.erp-nav .page-tab:hover { color: var(--text); background: var(--bg); }
+.erp-nav .page-tab.active { color: var(--text); background: var(--bg); border-left-color: var(--accent); font-weight: 600; }
+.erp-content { flex: 1; min-width: 0; padding: 18px 24px; max-width: 1400px; }
+.erp-title { font-size: 17px; margin: 0 0 14px; }
+.erp-group { color: var(--muted); font-size: 12px; font-weight: 600; margin: 4px 0 8px; }
+.erp-content .card { border-radius: 6px; padding: 16px; margin-bottom: 12px; }
+.erp-content #summaryCards .stat, .erp-content .cash-box { border-radius: 6px; }
+.erp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 12px; align-items: start; }
+#pageSettings details.settings { margin-top: 0; border-top: none; padding-top: 0; }
+@media (max-width: 800px) {
+  .erp { flex-direction: column; min-height: 0; }
+  .erp-nav { flex: none; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .erp-nav .page-tab { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+  .erp-nav .page-tab.active { border-bottom-color: var(--accent); }
+  .erp-content { padding: 12px; }
+  .erp-two { grid-template-columns: minmax(0, 1fr); }
+}
+
+</style>
+</head>
+<body>
+<div id="demoBanner" style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#5a4300;border-bottom:1px solid #e6c766;padding:6px 12px;font-size:13px;text-align:center;">샘플 화면 — 종목·수량·금액은 모두 지어낸 값이며 실제 계좌와 무관합니다. 저장·주문은 동작하지 않습니다.</div>
+
+<header>
+  <h1>토스증권 포트폴리오</h1>
+  <div class="header-right">
+    <span id="fxDisplay"></span>
+    <button id="logoutBtn">로그아웃</button>
+  </div>
+</header>
+<main>
+  <div id="loginCard">
+    <h2>토스증권 계좌 연결</h2>
+    <p class="hint">토스증권 Open API 개발자센터에서 발급받은 앱키/시크릿을 입력하세요.<br>기본은 서버 메모리에만 보관하고, 아래에서 고르면 이 Mac의 키체인에만 저장합니다(프로젝트 파일에는 저장하지 않습니다).</p>
+    <div id="loginError"></div>
+    <label for="appKey">앱키 (App Key)</label>
+    <input id="appKey" type="password" autocomplete="off" spellcheck="false">
+    <label for="appSecret">시크릿 (App Secret)</label>
+    <input id="appSecret" type="password" autocomplete="off" spellcheck="false">
+    <label id="rememberRow" class="remember-row" style="display:none;"><input id="rememberKeys" type="checkbox"> 이 Mac의 키체인에 저장 (다음부터 자동 로그인)</label>
+    <button id="loginBtn">로그인</button>
+    <button id="forgetBtn" type="button" style="display:none;">저장된 키 삭제</button>
+  </div>
+
+  <div id="connectedView">
+    <div class="erp">
+      <nav class="erp-nav" aria-label="메뉴">
+        <button type="button" class="page-tab active" data-page="summary">요약</button>
+        <button type="button" class="page-tab" data-page="assets">자산 현황</button>
+        <button type="button" class="page-tab" data-page="core">코어 매수</button>
+        <button type="button" class="page-tab" data-page="report">주간 리포트</button>
+        <button type="button" class="page-tab" data-page="trades">거래</button>
+        <button type="button" class="page-tab" data-page="settings">설정</button>
+      </nav>
+      <div class="erp-content">
+    <h2 id="pageTitle" class="erp-title">요약</h2>
+    <div id="dashboardError" class="error-banner"></div>
+
+    <div id="pageSummary">
+    <div id="summaryCards">
+      <div class="stat"><div class="label">총 평가금액 (현금 제외)</div><div class="value" id="totalEval">-</div></div>
+      <div class="stat"><div class="label">총 손익</div><div class="value" id="totalPl">-</div></div>
+      <div class="stat"><div class="label">총 수익률</div><div class="value" id="totalRate">-</div></div>
+    </div>
+
+    <div id="totalBasis" class="rb-hint" style="margin:-8px 0 16px;"></div>
+
+    <div class="card">
+      <h2>현금</h2>
+      <div id="cashBoxes" class="cash-boxes"></div>
+
+    </div>
+    <div class="card">
+      <h2>자산가치 변화<span class="sub">현금 포함</span><span class="asset-toggle currency-switch" title="표시 통화"><button type="button" data-currency="krw" class="active">₩</button><button type="button" data-currency="usd">$</button></span></h2>
+      <div class="chart-wrap"><canvas id="assetChart"></canvas></div>
+      <div id="assetChartHint" class="rb-hint"></div>
+    </div>
+    <div class="card">
+      <div class="chart-tabs">
+        <button type="button" class="chart-tab active" data-tab="alloc">보유 비중</button>
+        <button type="button" class="chart-tab" data-tab="currency">원/달러 비율</button>
+      </div>
+
+      <div id="allocTabPanel" class="chart-tab-panel">
+        <div class="chart-wrap"><canvas id="allocChart"></canvas></div>
+
+        <details class="settings">
+          <summary>리밸런싱 계획</summary>
+          <div id="rebalancePlanStatus" class="rb-plan-status"></div>
+          <div class="table-scroll">
+            <table><thead><tr>
+              <th>항목</th><th>현재</th><th>목표</th><th>조정 금액</th>
+            </tr></thead><tbody id="rebalancePlanRows"></tbody></table>
+          </div>
+          <div id="rebalancePlanTotals" class="rb-plan-totals"></div>
+          <ul id="rebalancePlanWarnings" class="rb-plan-warnings"></ul>
+        </details>
+      </div>
+
+      <div id="currencyTabPanel" class="chart-tab-panel" style="display:none;">
+        <div class="chart-wrap"><canvas id="currencyChart"></canvas></div>
+
+      </div>
+    </div>
+    </div>
+
+    <div id="pageAssets" style="display:none;">
+    <div class="card">
+      <h2>코어<span class="currency-toggle" title="해외 종목의 표시 통화"><button type="button" data-mode="krw" class="active">원</button><button type="button" data-mode="usd">$</button></span></h2>
+      <table><thead><tr>
+        <th>종목</th><th>수량</th><th>평가금액</th><th>손익</th><th>수익률(%)</th><th>지분율(%)</th>
+      </tr></thead><tbody id="coreRows"></tbody></table>
+
+    </div>
+
+    <div class="card">
+      <h2>기타<span class="currency-toggle" title="해외 종목의 표시 통화"><button type="button" data-mode="krw" class="active">원</button><button type="button" data-mode="usd">$</button></span></h2>
+      <table><thead><tr>
+        <th>종목</th><th>수량</th><th>평가금액</th><th>손익</th><th>수익률(%)</th><th>지분율(%)</th>
+      </tr></thead><tbody id="otherRows"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>관심종목</h2>
+      <div id="watchlistError" class="rb-error"></div>
+      <div class="watchlist-search">
+        <input id="watchlistSearchInput" type="text" placeholder="종목명 또는 티커로 검색 (예: 삼성전자, AAPL)" autocomplete="off" spellcheck="false">
+        <div id="watchlistSuggestions" class="watchlist-suggestions" style="display:none;"></div>
+      </div>
+      <table><thead><tr>
+        <th>종목</th><th>현재가</th><th>등락률(%)</th><th></th>
+      </tr></thead><tbody id="watchlistRows"></tbody></table>
+    </div>
+    </div>
+
+    <div id="pageCore" style="display:none;">
+    <div class="card">
+      <h2>코어 분할매수<span class="sub">주봉 + 월봉 이동평균 · 주간 종가 확정 · 주문은 하지 않음</span></h2>
+      <div id="csError" class="rb-error"></div>
+      <div id="csWarnings"></div>
+      <div id="csRows"></div>
+      
+    </div>
+    </div>
+
+    <div id="pageReport" style="display:none;">
+      <div class="wr-head">
+        <div class="period" id="wrPeriod">주간 리포트</div>
+        <button type="button" id="wrRefreshBtn">새로 계산</button>
+      </div>
+      <div id="wrStatus" class="wr-status" style="display:none;"></div>
+      <div id="wrFailed" class="wr-status error" style="display:none;"></div>
+      <div class="card">
+        <details class="settings">
+          <summary>표 보는 법</summary>
+          <div class="wr-legend" id="wrLegend"></div>
+        </details>
+      </div>
+      <div id="wrGroups"></div>
+      
+    </div>
+
+    <div id="pageTrades" style="display:none;">
+      <div class="wr-head">
+        <div class="period">거래<span class="sub">올해 실현 손익 · 배당 추정 · 체결 내역</span></div>
+      </div>
+      <div class="card">
+        <h2>올해 실현 손익 (해외, 자동 계산)<span class="sub">먼저 산 것부터 판 것으로(선입선출) · 결제일 원/달러 환율 · 수수료·거래세 반영</span></h2>
+        <div id="realizedSummary" class="wr-summary"></div>
+        <div class="wr-scroll" style="max-height:360px; overflow-y:auto;"><table><thead><tr>
+          <th>결제일</th><th>종목</th><th>수량</th><th>판 금액</th><th>산 금액</th><th>손익</th><th>환율</th>
+        </tr></thead><tbody id="realizedRows"></tbody></table></div>
+        <div class="rb-hint" style="margin-top:6px;">환율은 Yahoo 일별 원/달러 종가로 근사(세법은 서울외국환중개 기준환율) — 신고 금액과 몇천 원 차이 날 수 있어요.</div>
+      </div>
+      <div class="card">
+        <h2>올해 배당 (추정)<span class="sub">체결 내역으로 배당락일 보유 수량 × Yahoo 주당 배당</span></h2>
+        <div id="dividendsStatus" class="wr-status" style="display:none;"></div>
+        <div id="dividendsSummary" class="wr-summary"></div>
+        <div class="wr-scroll" style="max-height:360px; overflow-y:auto;"><table><thead><tr>
+          <th>배당락일</th><th>종목</th><th>보유 수량</th><th>주당</th><th>세전</th><th>원천징수</th><th>세후(원)</th>
+        </tr></thead><tbody id="dividendsRows"></tbody></table></div>
+        <div class="rb-hint" style="margin-top:6px;">실제 입금은 배당락일 몇 주 뒤라 연말 배당은 다음 해에 들어올 수 있어요. 원화는 배당락일 환율. 국내 ETF 분배금은 Yahoo 기록이 빠질 수 있어요.</div>
+      </div>
+      <div class="card">
+        <h2>올해 체결 내역<span class="sub">토스 Open API 주문 목록 기준 · 빠진 거래가 있는지 확인해 주세요</span></h2>
+        <div id="tradesStatus" class="wr-status" style="display:none;"></div>
+        <div id="tradesPeriod" class="rb-hint" style="margin-bottom:6px;"></div>
+        <table class="trades-summary"><thead><tr><th>구분</th><th>건수</th><th>금액</th><th>수수료</th><th>세금</th></tr></thead>
+          <tbody id="tradesSummaryRows"></tbody></table>
+        <h2 style="margin-top:18px;">체결 목록</h2>
+        <div class="wr-scroll" style="max-height:420px; overflow-y:auto;"><table id="tradesTable"><thead><tr>
+          <th>체결일</th><th>종목</th><th>구분</th><th>수량</th><th>체결가</th><th>금액</th><th>수수료</th><th>세금</th><th>결제일</th>
+        </tr></thead><tbody id="tradesRows"></tbody></table></div>
+        <div class="rb-hint" style="margin-top:6px;">지정가·시장가·장마감지정가 주문만 나옵니다(시간외 종가 주문 등은 API에서 제공하지 않음).</div>
+      </div>
+    </div>
+
+    <div id="pageSettings" style="display:none;">
+    <div class="erp-group">보유·현금</div>
+
+    <div class="card">
+      <details class="settings">
+        <summary>코어 종목 설정</summary>
+        <div class="rb-hint" style="margin-top:10px;">은퇴할 때까지 계속 투자할 종목을 체크하고 저장하세요. 체크하지 않은 종목은 기타에 표시됩니다.</div>
+        <div id="coreSymbolsError" class="rb-error" style="margin-top:10px;"></div>
+        <div id="coreSymbolPicker" style="margin-top:10px;"></div>
+        <button id="saveCoreSymbolsBtn">저장</button>
+        <span id="coreSymbolsSaved">저장됨</span>
+      </details>
+    </div>
+
+    <div class="card">
+      <details class="settings">
+        <summary>현금 취급 종목 설정</summary>
+        <div id="cashSymbolsError" class="rb-error" style="margin-top:10px;"></div>
+        <div id="cashSymbolPicker" style="margin-top:10px;"></div>
+        <button id="saveCashSymbolsBtn">저장</button>
+        <span id="cashSymbolsSaved">저장됨</span>
+      </details>
+    </div>
+
+    <div class="erp-group">코어 매수·신호</div>
+
+    <div class="card">
+      <details class="settings">
+        <summary>코어 분할매수 설정</summary>
+        <div class="rb-hint" style="margin-top:10px; line-height:1.5;">목표 비중은 주봉 100%일 때의 총자산 대비 %입니다. 월봉까지 모두 사면 그 두 배(월봉 비율 합 100 기준)가 필요합니다. 설정을 바꾸면 시작 주부터의 신호를 새 설정으로 다시 계산합니다.</div>
+        <div id="csTargets"></div>
+        <div id="csParams"></div>
+        <div id="csConfigError" class="rb-error"></div>
+        <div class="rb-actions">
+          <button type="button" id="csSaveBtn">저장</button>
+          <span id="csSaved" style="display:none;">저장됨</span>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>기준 ETF<span class="sub">작은 ETF의 신호를 더 큰 ETF로 판단</span></h2>
+      <div class="rb-hint" style="line-height:1.5;">예: COREB → QQQ. 코어 분할매수·주간 리포트 내 계좌의 차트 신호(이동평균, RSI, 등락률, 52주 고점)는 기준 ETF로 판단하고, 현재가·평가금액·손익·매수 수량은 보유 ETF로 계산합니다. 같은 지수·자산을 따르는 ETF끼리 연결하세요.</div>
+      <div id="referenceError" class="rb-error"></div>
+      <div id="referenceRows"></div>
+      <button id="addReferenceBtn" type="button" class="rb-add">+ 연결 추가</button>
+      <div class="rb-actions">
+        <button id="saveReferencesBtn" type="button">저장</button>
+        <span id="referencesSaved" style="display:none;">저장됨</span>
+      </div>
+    </div>
+
+    <div class="erp-group">리밸런싱</div>
+
+    <div class="card">
+      <details class="settings">
+          <summary>리밸런싱 목표 설정</summary>
+          <div id="rebalanceError" class="rb-error"></div>
+          <div id="rebalanceCategories"></div>
+          <button id="addCategoryBtn" type="button" class="rb-add">+ 카테고리 추가</button>
+          <div class="rb-rest-row">
+            <label for="restPctInput">미분류 종목 표시용 목표%(각각, 계산에는 쓰이지 않음)</label>
+            <input id="restPctInput" type="number" min="0" max="100" step="0.1">
+          </div>
+          <div class="rb-rest-row">
+            <label for="cashTargetInput">목표 현금 비중%(비우면 현금은 리밸런싱 계산에서 제외)</label>
+            <input id="cashTargetInput" type="number" min="0" max="100" step="0.1">
+          </div>
+          <div id="rebalanceSum" class="rb-sum"></div>
+          <div class="rb-actions">
+            <button id="saveRebalanceBtn">저장</button>
+            <button id="resetRebalanceBtn" type="button">되돌리기</button>
+            <span id="rebalanceSaved">저장됨</span>
+          </div>
+        </details>
+    </div>
+
+    <div class="card">
+      <details class="settings">
+          <summary>원/달러 목표 비중 설정</summary>
+          <div id="currencyTargetError" class="rb-error"></div>
+          <div class="rb-rest-row">
+            <label for="krwTargetInput">목표 원화 비중%</label>
+            <input id="krwTargetInput" type="number" min="0" max="100" step="0.1">
+            <span id="usdTargetHint" class="rb-hint"></span>
+          </div>
+          <div class="rb-actions">
+            <button id="saveCurrencyTargetBtn">저장</button>
+            <span id="currencyTargetSaved" class="rb-hint" style="display:none;">저장됨</span>
+          </div>
+        </details>
+    </div>
+
+    <div class="erp-group">주간 리포트</div>
+
+    <div class="card">
+        <details class="settings" id="wrSettings">
+          <summary>리포트 구성 설정 (그룹·종목·MA 기간)</summary>
+          <div class="rb-error" id="wrConfigError"></div>
+          <div class="wr-common-row">
+            <label>주봉 MA 기간 <input id="wrPeriods" style="width:140px;" placeholder="60, 120, 200, 240"></label>
+            <label>비교 기준 <input id="wrBenchmark" style="width:90px;"></label>
+            <label>배당 비교 금리 <input id="wrRateSymbol" style="width:90px;"></label>
+            <label>원화 환산 환율 <input id="wrFxSymbol" style="width:90px;"></label>
+          </div>
+          <div class="wr-common-row">
+            <span>자동 코멘트 기준</span>
+            <label>MA 시험 중 ±<input id="wrNearPct" type="number" step="0.1" min="0" max="20" style="width:60px;">%</label>
+            <label>계좌 기여 상위/하위 표시 개수 <input id="wrTopN" type="number" step="1" min="0" max="10" style="width:50px;"></label>
+          </div>
+          <div class="rb-hint">심볼은 Yahoo Finance 기준입니다 (예: ^GSPC, ^TNX, KRW=X, CL=F, 005930.KS).</div>
+          <div id="wrGroupEditor"></div>
+          <button type="button" class="rb-add" id="wrAddGroupBtn">+ 그룹 추가</button>
+          <div class="rb-actions">
+            <button type="button" id="wrSaveBtn">저장</button>
+            <button type="button" id="wrResetBtn">기본 구성으로 되돌리기</button>
+            <span id="wrSaved">저장됨</span>
+          </div>
+        </details>
+      </div>
+    </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 공용 도우미 → 화면별 스크립트 → app.js(로그인·첫 로딩) 순서로 로드 -->
+<script>window.__FIXTURES__ = {"/api/holdings": {"stocks": [{"심볼": "DEMOA", "종목": "샘플 미국 대형주 ETF", "시장": "US", "통화": "USD", "수량": 40.0, "매입단가": 0.0, "현재가": 0.0, "평가금액(원)": 28808000.0, "손익(원)": 4986000.0, "평가금액(외화)": 20800.0, "손익(외화)": 3600.0, "수익률(%)": 20.930232558139537, "지분율(%)": 35.08152362535056}, {"심볼": "DEMOB", "종목": "샘플 미국 성장주 ETF", "시장": "US", "통화": "USD", "수량": 25.0, "매입단가": 0.0, "현재가": 0.0, "평가금액(원)": 14196250.0, "손익(원)": 1731250.0, "평가금액(외화)": 10250.0, "손익(외화)": 1250.0, "수익률(%)": 13.88888888888889, "지분율(%)": 17.287770055761698}, {"심볼": "DEMOD", "종목": "샘플 장기채 ETF", "시장": "US", "통화": "USD", "수량": 90.0, "매입단가": 0.0, "현재가": 0.0, "평가금액(원)": 11467800.0, "손익(원)": -872550.0, "평가금액(외화)": 8280.0, "손익(외화)": -630.0, "수익률(%)": -7.07070707070707, "지분율(%)": 13.965144981629937}, {"심볼": "DEMOE", "종목": "샘플 금 ETF", "시장": "US", "통화": "USD", "수량": 30.0, "매입단가": 0.0, "현재가": 0.0, "평가금액(원)": 10595250.0, "손익(원)": 1869750.0, "평가금액(외화)": 7650.0, "손익(외화)": 1350.0, "수익률(%)": 21.428571428571427, "지분율(%)": 12.902579602592876}, {"심볼": "DEMOC", "종목": "샘플 배당주 ETF", "시장": "US", "통화": "USD", "수량": 60.0, "매입단가": 0.0, "현재가": 0.0, "평가금액(원)": 6481800.0, "손익(원)": 664800.0, "평가금액(외화)": 4680.0, "손익(외화)": 480.0, "수익률(%)": 11.428571428571429, "지분율(%)": 7.893342815703877}, {"심볼": "DEMOF", "종목": "샘플 해외 분산 ETF", "시장": "US", "통화": "USD", "수량": 55.0, "매입단가": 0.0, "현재가": 0.0, "평가금액(원)": 4875200.0, "손익(원)": 457050.0, "평가금액(외화)": 3520.0, "손익(외화)": 330.0, "수익률(%)": 10.344827586206897, "지분율(%)": 5.93687322890548}], "cash": {"krw": 3200000.0, "usd": 1800.0, "usd_krw_rate": 1385.0, "stocks": [], "total_krw": 5693000.0}, "totals": {"eval_krw": 82117300.0, "profit_loss_krw": 8836300.0, "rate_pct": 12.058105102277535}, "invested_totals": {"eval_krw": 76424300.0, "profit_loss_krw": 8836300.0, "rate_pct": 13.07377049180328, "basis": "current_fx"}, "rebalance": [{"label": "주식", "current_pct": 58.306166910017744, "target_pct": 55.0, "category": true}, {"label": "배당", "current_pct": 7.893342815703877, "target_pct": 15.0, "category": true}, {"label": "채권", "current_pct": 13.965144981629937, "target_pct": 15.0, "category": true}, {"label": "금", "current_pct": 12.902579602592876, "target_pct": 10.0, "category": true}, {"label": "현금", "current_pct": 6.932765690055567, "target_pct": 5.0, "category": true}], "rebalance_categories": [{"label": "주식", "symbols": ["DEMOA", "DEMOB", "DEMOF"]}, {"label": "배당", "symbols": ["DEMOC"]}, {"label": "채권", "symbols": ["DEMOD"]}, {"label": "금", "symbols": ["DEMOE"]}], "rebalance_plan": {"ready": true, "target_total_pct": 100.0, "buy_total_krw": 6685590.0, "sell_total_krw": 6685590.0, "funding_gap_krw": 0.0, "excluded": {"holdings_count": 0, "holdings_pct": 0, "holdings_krw": 0.0, "cash_pct": 0, "cash_krw": 0.0}, "rows": [{"label": "배당", "current_pct": 7.893342815703877, "target_pct": 15.0, "current_krw": 6481800.0, "target_krw": 12317595.0, "difference_krw": 5835795.0, "action": "buy"}, {"label": "주식", "current_pct": 58.306166910017744, "target_pct": 55.0, "current_krw": 47879450.0, "target_krw": 45164515.0, "difference_krw": -2714935.0, "action": "sell"}, {"label": "금", "current_pct": 12.902579602592876, "target_pct": 10.0, "current_krw": 10595250.0, "target_krw": 8211730.0, "difference_krw": -2383520.0, "action": "sell"}, {"label": "현금", "current_pct": 6.932765690055567, "target_pct": 5.0, "current_krw": 5693000.0, "target_krw": 4105865.0, "difference_krw": -1587135.0, "action": "sell"}, {"label": "채권", "current_pct": 13.965144981629937, "target_pct": 15.0, "current_krw": 11467800.0, "target_krw": 12317595.0, "difference_krw": 849795.0, "action": "buy"}], "warnings": ["카테고리에 여러 종목이 있으면 카테고리 합계 금액만 계산하며 내부 종목별 배분은 계산하지 않습니다.", "수수료·세금·최소 주문 수량·주가 변동을 반영하지 않은 금액 기준 계획이며 실제 주문을 실행하지 않습니다."]}, "currency_split": {"krw_pct": 3.896864607092537, "usd_pct": 96.10313539290746, "krw_target_pct": 40.0, "usd_target_pct": 60.0}, "usd_krw": 1385.0, "usd_jpy": {"rate": 156.2, "source": "샘플", "as_of": "샘플 값"}, "asset_history": [{"date": "2026-07-18", "krw": 58686371.60858617, "usd": 42372.831486343806}, {"date": "2026-07-19", "krw": 58878013.668118015, "usd": 42511.20120441734}, {"date": "2026-07-20", "krw": 59288393.29185282, "usd": 42807.504181843186}, {"date": "2026-07-21", "krw": 59165117.32550509, "usd": 42718.49626390259}, {"date": "2026-07-22", "krw": 58752507.18084003, "usd": 42420.582802050565}, {"date": "2026-07-23", "krw": 58788159.58698923, "usd": 42446.32461154457}, {"date": "2026-07-24", "krw": 59015556.45708544, "usd": 42610.51007731801}, {"date": "2026-07-25", "krw": 59463431.92404888, "usd": 42933.88586573926}, {"date": "2026-07-26", "krw": 59089094.89711536, "usd": 42663.60642391001}, {"date": "2026-07-27", "krw": 58689818.85066129, "usd": 42375.32046979155}, {"date": "2026-07-28", "krw": 58997093.35386199, "usd": 42597.17931686786}, {"date": "2026-07-29", "krw": 59223908.521724194, "usd": 42760.9447810283}, {"date": "2026-07-30", "krw": 59828153.14437005, "usd": 43197.222486909784}, {"date": "2026-07-31", "krw": 60240653.509280406, "usd": 43495.05668540102}, {"date": "2026-08-01", "krw": 60264105.85938423, "usd": 43511.98979016912}, {"date": "2026-08-02", "krw": 60225210.21637269, "usd": 43483.906293409884}, {"date": "2026-08-03", "krw": 61214298.98001403, "usd": 44198.049805064285}, {"date": "2026-08-04", "krw": 61169440.42343339, "usd": 44165.66095554757}, {"date": "2026-08-05", "krw": 60942525.51666455, "usd": 44001.823477736136}, {"date": "2026-08-06", "krw": 60587226.924222134, "usd": 43745.29019799432}, {"date": "2026-08-07", "krw": 60682516.39050899, "usd": 43814.09125668519}, {"date": "2026-08-08", "krw": 60796106.827329144, "usd": 43896.10601251202}, {"date": "2026-08-09", "krw": 60731104.02010903, "usd": 43849.17257769605}, {"date": "2026-08-10", "krw": 60769185.454041414, "usd": 43876.66819786384}, {"date": "2026-08-11", "krw": 60929528.111841455, "usd": 43992.43906992163}, {"date": "2026-08-12", "krw": 61243582.3288677, "usd": 44219.193017232996}, {"date": "2026-08-13", "krw": 61707858.45815456, "usd": 44554.410439100764}, {"date": "2026-08-14", "krw": 61847250.137569614, "usd": 44655.05425095279}, {"date": "2026-08-15", "krw": 61244939.08814824, "usd": 44220.17262682183}, {"date": "2026-08-16", "krw": 61564046.53386491, "usd": 44450.575114703905}, {"date": "2026-08-17", "krw": 61101196.781340994, "usd": 44116.38756775523}, {"date": "2026-08-18", "krw": 61099455.23432607, "usd": 44115.13013308742}, {"date": "2026-08-19", "krw": 60620265.71571034, "usd": 43769.1449210905}, {"date": "2026-08-20", "krw": 60681650.03062272, "usd": 43813.465726081384}, {"date": "2026-08-21", "krw": 60458863.83469586, "usd": 43652.60926692842}, {"date": "2026-08-22", "krw": 60596910.5867399, "usd": 43752.282012086565}, {"date": "2026-08-23", "krw": 61857438.3808683, "usd": 44662.41038329841}, {"date": "2026-08-24", "krw": 61901256.115191534, "usd": 44694.04773660038}, {"date": "2026-08-25", "krw": 62276002.83566858, "usd": 44964.6229860423}, {"date": "2026-08-26", "krw": 61843810.3882673, "usd": 44652.570677449316}, {"date": "2026-08-27", "krw": 61798768.04217887, "usd": 44620.049127926985}, {"date": "2026-08-28", "krw": 62106211.46979761, "usd": 44842.02994209214}, {"date": "2026-08-29", "krw": 62133785.42098616, "usd": 44861.93893211997}, {"date": "2026-08-30", "krw": 62333923.89056407, "usd": 45006.44324228453}, {"date": "2026-08-31", "krw": 62434903.09458829, "usd": 45079.35241486519}, {"date": "2026-09-01", "krw": 62120430.36387178, "usd": 44852.29629160417}, {"date": "2026-09-02", "krw": 62392671.13786534, "usd": 45048.8600273396}, {"date": "2026-09-03", "krw": 62151076.9951729, "usd": 44874.42382322953}, {"date": "2026-09-04", "krw": 62911216.66203499, "usd": 45423.2611278231}, {"date": "2026-09-05", "krw": 62783429.97564636, "usd": 45330.99637230784}, {"date": "2026-09-06", "krw": 63104665.109594285, "usd": 45562.93509717999}, {"date": "2026-09-07", "krw": 63168659.229198635, "usd": 45609.140237688545}, {"date": "2026-09-08", "krw": 63592810.34497051, "usd": 45915.386530664626}, {"date": "2026-09-09", "krw": 63426648.53208921, "usd": 45795.41410259149}, {"date": "2026-09-10", "krw": 63870203.5597959, "usd": 46115.67044028585}, {"date": "2026-09-11", "krw": 63886593.384127975, "usd": 46127.50424846785}, {"date": "2026-09-12", "krw": 64434729.77808281, "usd": 46523.27059789372}, {"date": "2026-09-13", "krw": 64740483.37156244, "usd": 46744.03131520754}, {"date": "2026-09-14", "krw": 64860108.47401014, "usd": 46830.40323033223}, {"date": "2026-09-15", "krw": 64621312.83752472, "usd": 46657.9876083211}, {"date": "2026-09-16", "krw": 64983632.81095821, "usd": 46919.59047722614}, {"date": "2026-09-17", "krw": 65231149.9476798, "usd": 47098.30321132116}, {"date": "2026-09-18", "krw": 65938997.50995538, "usd": 47609.38448372229}, {"date": "2026-09-19", "krw": 65855772.02260623, "usd": 47549.29387913807}, {"date": "2026-09-20", "krw": 66140832.505949065, "usd": 47755.113722706905}, {"date": "2026-09-21", "krw": 66408544.41219151, "usd": 47948.40751782781}, {"date": "2026-09-22", "krw": 66587703.80316667, "usd": 48077.7644788207}, {"date": "2026-09-23", "krw": 66737571.832003854, "usd": 48185.97244188004}, {"date": "2026-09-24", "krw": 66877236.163588166, "usd": 48286.81311450409}, {"date": "2026-09-25", "krw": 66703998.927039206, "usd": 48161.73207728463}, {"date": "2026-09-26", "krw": 66364688.59636949, "usd": 47916.74266885884}, {"date": "2026-09-27", "krw": 66273184.379701376, "usd": 47850.67464238367}, {"date": "2026-09-28", "krw": 66574389.24982092, "usd": 48068.15108290319}, {"date": "2026-09-29", "krw": 67244601.37951392, "usd": 48552.05875777178}, {"date": "2026-09-30", "krw": 67706071.4560675, "usd": 48885.2501487852}, {"date": "2026-10-01", "krw": 68201646.53459248, "usd": 49243.06608995847}, {"date": "2026-10-02", "krw": 68587925.44148621, "usd": 49521.96782778788}, {"date": "2026-10-03", "krw": 68943956.54968522, "usd": 49779.02999977273}, {"date": "2026-10-04", "krw": 69088746.42372628, "usd": 49883.571425073125}, {"date": "2026-10-05", "krw": 69477654.98177592, "usd": 50164.371827997056}, {"date": "2026-10-06", "krw": 70286519.82544209, "usd": 50748.389765662156}, {"date": "2026-10-07", "krw": 70218638.9090879, "usd": 50699.37827370967}, {"date": "2026-10-08", "krw": 69996549.44637674, "usd": 50539.02487103014}, {"date": "2026-10-09", "krw": 70889741.51579204, "usd": 51183.928892268625}, {"date": "2026-10-10", "krw": 71064707.15862235, "usd": 51310.257876261625}, {"date": "2026-10-11", "krw": 71549782.37327552, "usd": 51660.49268828557}, {"date": "2026-10-12", "krw": 71996480.88700835, "usd": 51983.01869098076}, {"date": "2026-10-13", "krw": 71577864.93871371, "usd": 51680.768908818565}, {"date": "2026-10-14", "krw": 72694543.03841549, "usd": 52487.034684776525}, {"date": "2026-10-15", "krw": 73541788.93762226, "usd": 53098.76457590055}, {"date": "2026-10-16", "krw": 73693407.94384447, "usd": 53208.23678255918}, {"date": "2026-10-17", "krw": 74099825.46625128, "usd": 53501.679037004535}, {"date": "2026-10-18", "krw": 74230349.11169538, "usd": 53595.91993624215}, {"date": "2026-10-19", "krw": 73910791.81122802, "usd": 53365.192643485934}, {"date": "2026-10-20", "krw": 73935010.72028477, "usd": 53382.67922042222}, {"date": "2026-10-21", "krw": 74174874.54551584, "usd": 53555.86609784537}, {"date": "2026-10-22", "krw": 74745636.17513202, "usd": 53967.96835749604}, {"date": "2026-10-23", "krw": 75138467.34462811, "usd": 54251.600970850624}, {"date": "2026-10-24", "krw": 75240437.11784288, "usd": 54325.225355843235}, {"date": "2026-10-25", "krw": 75927289.67117304, "usd": 54821.14777702024}, {"date": "2026-10-26", "krw": 75656661.82727371, "usd": 54625.74861174997}, {"date": "2026-10-27", "krw": 76092245.50262073, "usd": 54940.24946037598}, {"date": "2026-10-28", "krw": 76676109.90881681, "usd": 55361.812208532}, {"date": "2026-10-29", "krw": 76618442.39560315, "usd": 55320.175014875924}, {"date": "2026-10-30", "krw": 75871894.2529176, "usd": 54781.15108513906}, {"date": "2026-10-31", "krw": 75535190.8522526, "usd": 54538.04393664448}, {"date": "2026-11-01", "krw": 75718146.48883808, "usd": 54670.14186919717}, {"date": "2026-11-02", "krw": 76033666.11539969, "usd": 54897.95387393479}, {"date": "2026-11-03", "krw": 76815997.44065413, "usd": 55462.81403657338}, {"date": "2026-11-04", "krw": 76429994.94770624, "usd": 55184.111875600174}, {"date": "2026-11-05", "krw": 76507362.33815257, "usd": 55239.97280733038}, {"date": "2026-11-06", "krw": 76881699.08953726, "usd": 55510.25205020741}, {"date": "2026-11-07", "krw": 76885837.41540878, "usd": 55513.24001112547}, {"date": "2026-11-08", "krw": 75869543.3101715, "usd": 54779.45365355343}, {"date": "2026-11-09", "krw": 76312529.4857531, "usd": 55099.29926769177}, {"date": "2026-11-10", "krw": 77447565.94519198, "usd": 55918.82017703392}, {"date": "2026-11-11", "krw": 77991701.97198802, "usd": 56311.698174720594}, {"date": "2026-11-12", "krw": 77640378.66452676, "usd": 56058.03513684242}, {"date": "2026-11-13", "krw": 77525909.50107223, "usd": 55975.385921351786}, {"date": "2026-11-14", "krw": 77706617.01688777, "usd": 56105.86066201283}, {"date": "2026-11-15", "krw": 78944816.41013741, "usd": 56999.86744414254}, {"date": "2026-11-16", "krw": 79316201.51567848, "usd": 57268.0155347859}, {"date": "2026-11-17", "krw": 79449602.82367787, "usd": 57364.33416872048}, {"date": "2026-11-18", "krw": 80271507.20197707, "usd": 57957.76693283543}, {"date": "2026-11-19", "krw": 80312428.76031269, "usd": 57987.31318434129}, {"date": "2026-11-20", "krw": 81289683.58237848, "usd": 58692.91233384728}, {"date": "2026-11-21", "krw": 81036869.78911564, "usd": 58510.37529900046}, {"date": "2026-11-22", "krw": 80887042.16021849, "usd": 58402.196505572916}, {"date": "2026-11-23", "krw": 81317783.09697041, "usd": 58713.2007920364}, {"date": "2026-11-24", "krw": 82094056.14654079, "usd": 59273.6867484049}, {"date": "2026-11-25", "krw": 82498247.79898237, "usd": 59565.52187652156}, {"date": "2026-11-26", "krw": 82730030.58795954, "usd": 59732.87407072891}, {"date": "2026-11-27", "krw": 81908540.21165751, "usd": 59139.74022502347}, {"date": "2026-11-28", "krw": 81640114.05795111, "usd": 58945.930727762534}, {"date": "2026-11-29", "krw": 81422640.32093039, "usd": 58788.909979011114}, {"date": "2026-11-30", "krw": 81243373.99876828, "usd": 58659.47581138504}, {"date": "2026-12-01", "krw": 81610483.51096721, "usd": 58924.53683102326}, {"date": "2026-12-02", "krw": 81527967.52120252, "usd": 58864.95849906319}, {"date": "2026-12-03", "krw": 81994802.10296406, "usd": 59202.02317903542}, {"date": "2026-12-04", "krw": 82117300.0, "usd": 59290.46931407942}]}, "/api/cash-symbols": {"symbols": []}, "/api/core-symbols": {"symbols": ["DEMOA", "DEMOB", "DEMOF"]}, "/api/rebalance-config": {"targets": [{"label": "주식", "symbols": ["DEMOA", "DEMOB", "DEMOF"], "target_pct": 55.0}, {"label": "배당", "symbols": ["DEMOC"], "target_pct": 15.0}, {"label": "채권", "symbols": ["DEMOD"], "target_pct": 15.0}, {"label": "금", "symbols": ["DEMOE"], "target_pct": 10.0}], "default_rest_target_pct": 5.0, "krw_target_pct": 40.0, "cash_target_pct": 5.0}, "/api/references": {"references": {}}, "/api/core-strategy": {"config": {"weekly_periods": [60, 120, 200, 240], "monthly_periods": [60, 120, 200, 240], "weekly_buy": [10.0, 20.0, 30.0, 40.0], "cycle_sell": [40.0, 30.0, 20.0, 10.0], "cycle_buy": [10.0, 20.0, 30.0, 40.0], "monthly_buy": [40.0, 30.0, 20.0, 10.0], "position_pct": {"DEMOA": 25.0, "DEMOB": 15.0, "DEMOF": 10.0}}, "rows": [{"symbol": "DEMOA", "signal": "DEMOA", "name": "샘플 미국 대형주 ETF", "cycle": 1, "weekly_depth": 0, "monthly_depth": 0, "monthly_round": null, "weekly_pct": 0, "monthly_pct": 0, "entry_pct": 0, "events": [], "is_start_week": true, "week": "2026-11-27", "close": 504.806, "stale": false, "weekly_lines": [{"period": 60, "value": 426.34625, "dist_pct": 18.402823995754613, "broken": false}, {"period": 120, "value": 371.01703583333335, "dist_pct": 36.06005957817169, "broken": false}, {"period": 200, "value": 345.5792735, "dist_pct": 46.07531142923129, "broken": false}, {"period": 240, "value": 329.6997029166667, "dist_pct": 53.11084466690961, "broken": false}], "monthly_lines": [{"period": 60, "value": 325.8695833333333, "dist_pct": 54.91043835276639, "broken": false}, {"period": 120, "value": 283.926975, "dist_pct": 77.79430784975607, "broken": false}], "new_events": [], "ok": true, "start_week": "2026-11-27", "usd_krw": 1385.0, "held": {"qty": 40.0, "krw": 28808000.0, "pct": 35.08152362535056}, "sizing": {"position_pct": 25.0, "target_pct": 0.0, "target_krw": 0.0, "short_krw": 0.0, "short_shares": 0, "full_krw": 20529325.0}}, {"symbol": "DEMOB", "signal": "DEMOB", "name": "샘플 미국 성장주 ETF", "cycle": 1, "weekly_depth": 0, "monthly_depth": 0, "monthly_round": null, "weekly_pct": 0, "monthly_pct": 0, "entry_pct": 0, "events": [], "is_start_week": true, "week": "2026-11-27", "close": 408.1516, "stale": false, "weekly_lines": [{"period": 60, "value": 361.4391233333333, "dist_pct": 12.92402334198519, "broken": false}, {"period": 120, "value": 335.29756499999996, "dist_pct": 21.72817300358265, "broken": false}, {"period": 200, "value": 306.6635085, "dist_pct": 33.09428369759879, "broken": false}, {"period": 240, "value": 290.87393625, "dist_pct": 40.319069237335285, "broken": false}], "monthly_lines": [{"period": 60, "value": 285.98296, "dist_pct": 42.71885289948742, "broken": false}, {"period": 120, "value": 225.99869666666666, "dist_pct": 80.5990946053981, "broken": false}], "new_events": [], "ok": true, "start_week": "2026-11-27", "usd_krw": 1385.0, "held": {"qty": 25.0, "krw": 14196250.0, "pct": 17.287770055761698}, "sizing": {"position_pct": 15.0, "target_pct": 0.0, "target_krw": 0.0, "short_krw": 0.0, "short_shares": 0, "full_krw": 12317595.0}}, {"symbol": "DEMOF", "signal": "DEMOF", "name": "샘플 해외 분산 ETF", "cycle": 1, "weekly_depth": 2, "monthly_depth": 0, "monthly_round": null, "weekly_pct": 30.0, "monthly_pct": 0, "entry_pct": 30.0, "events": [{"week": "2026-11-27", "kind": "weekly", "cycle": 1, "buy_pct": 30.0, "sell_pct": 0.0, "depth": 2}], "is_start_week": true, "week": "2026-11-27", "close": 64.4239, "stale": false, "weekly_lines": [{"period": 60, "value": 71.261045, "dist_pct": -9.594505665753273, "broken": true}, {"period": 120, "value": 68.75453999999999, "dist_pct": -6.2986967842414305, "broken": true}, {"period": 200, "value": 63.103207000000005, "dist_pct": 2.092909477643512, "broken": false}, {"period": 240, "value": 59.88833458333333, "dist_pct": 7.573370420504055, "broken": false}], "monthly_lines": [{"period": 60, "value": 58.34303833333333, "dist_pct": 10.422600262819138, "broken": false}, {"period": 120, "value": 47.57154166666667, "dist_pct": 35.425293658586156, "broken": false}], "new_events": [{"week": "2026-11-27", "kind": "weekly", "cycle": 1, "buy_pct": 30.0, "sell_pct": 0.0, "depth": 2}], "ok": true, "start_week": "2026-11-27", "usd_krw": 1385.0, "held": {"qty": 55.0, "krw": 4875200.0, "pct": 5.93687322890548}, "sizing": {"position_pct": 10.0, "target_pct": 3.0, "target_krw": 2463519.0, "short_krw": 0.0, "short_shares": 0, "full_krw": 8211730.0}}], "warnings": [{"kind": "max", "need_krw": 34237850.0, "cash_krw": 5693000.0}]}, "/api/watchlist": {"items": [{"symbol": "DEMOG", "name": "샘플 반도체 ETF", "currency": "USD", "price": 215.0, "change_pct": -0.9856304820572115}, {"symbol": "DEMOH", "name": "샘플 헬스케어 ETF", "currency": "USD", "price": 142.0, "change_pct": 0.5676405910827695}]}, "/api/weekly-report-config": {"config": {"ma_periods": [60, 120, 200, 240], "comment_rules": {"near_ma_pct": 1.0, "sector_top_n": 2}, "benchmark": "DEMOIDX", "rate_symbol": "DEMORATE", "fx_symbol": "KRW=X", "groups": [{"title": "샘플 지수·금리", "type": "basic", "items": [{"symbol": "DEMOIDX", "label": "샘플 지수", "kind": "price"}, {"symbol": "DEMOD", "label": "샘플 장기채 ETF", "kind": "price"}, {"symbol": "DEMORATE", "label": "샘플 10년물 금리", "kind": "rate"}]}, {"title": "샘플 섹터", "type": "sector", "items": [{"symbol": "DEMOS1", "label": "샘플 섹터 A", "kind": "price"}, {"symbol": "DEMOS2", "label": "샘플 섹터 B", "kind": "price"}, {"symbol": "DEMOS3", "label": "샘플 섹터 C", "kind": "price"}, {"symbol": "DEMOS4", "label": "샘플 섹터 D", "kind": "price"}]}, {"title": "샘플 지수 + 환율 = 원화 계좌", "type": "fx_account", "items": [{"symbol": "DEMOIDX", "label": "샘플 지수", "kind": "price"}, {"symbol": "KRW=X", "label": "원/달러", "kind": "level"}]}, {"title": "내 계좌", "type": "my_account", "items": []}]}, "default": {"ma_periods": [60, 120, 200, 240], "comment_rules": {"near_ma_pct": 1.0, "sector_top_n": 2}, "benchmark": "DEMOIDX", "rate_symbol": "DEMORATE", "fx_symbol": "KRW=X", "groups": [{"title": "샘플 지수·금리", "type": "basic", "items": [{"symbol": "DEMOIDX", "label": "샘플 지수", "kind": "price"}, {"symbol": "DEMOD", "label": "샘플 장기채 ETF", "kind": "price"}, {"symbol": "DEMORATE", "label": "샘플 10년물 금리", "kind": "rate"}]}, {"title": "샘플 섹터", "type": "sector", "items": [{"symbol": "DEMOS1", "label": "샘플 섹터 A", "kind": "price"}, {"symbol": "DEMOS2", "label": "샘플 섹터 B", "kind": "price"}, {"symbol": "DEMOS3", "label": "샘플 섹터 C", "kind": "price"}, {"symbol": "DEMOS4", "label": "샘플 섹터 D", "kind": "price"}]}, {"title": "샘플 지수 + 환율 = 원화 계좌", "type": "fx_account", "items": [{"symbol": "DEMOIDX", "label": "샘플 지수", "kind": "price"}, {"symbol": "KRW=X", "label": "원/달러", "kind": "level"}]}, {"title": "내 계좌", "type": "my_account", "items": []}]}, "group_types": ["basic", "dividend", "fx_account", "my_account", "risk", "sector"], "item_kinds": ["level", "price", "rate"]}, "/api/weekly-report": {"week_end": "2026-11-27", "prev_week_end": "2026-11-20", "generated_at": "10:21", "ma_periods": [60, 120, 200, 240], "benchmark": {"symbol": "DEMOIDX", "change_pct": 1.7299906660186215}, "rate": {"symbol": "DEMORATE", "value": 4.1145}, "fx": {"symbol": "KRW=X", "change_pct": 2.8596366895363934}, "groups": [{"title": "샘플 지수·금리", "type": "basic", "rows": [{"symbol": "DEMOIDX", "label": "샘플 지수", "kind": "price", "name": "DEMOIDX", "last_date": "2026-11-27", "stale": false, "close": 5284.7604, "change_pct": 1.7299906660186215, "change_pt": 89.8711000000003, "total_return_pct": 1.7299906660186215, "drawdown_52w_pct": -4.0844159293733195, "position_52w_pct": 89.5782711807626, "mas": [{"period": 60, "value": 4369.6273833333335, "dist_pct": 20.943044712626403, "cross": null}, {"period": 120, "value": 3858.3661, "dist_pct": 36.96886876546006, "cross": null}, {"period": 200, "value": 3681.1623434999997, "dist_pct": 43.562274816038695, "cross": null}, {"period": 240, "value": 3568.2174854166665, "dist_pct": 48.10645431784521, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 20.943044712626403}, "slope_pct": 2.6851879516652355, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}, {"symbol": "DEMOD", "label": "샘플 장기채 ETF", "kind": "price", "name": "샘플 장기채 ETF", "last_date": "2026-11-27", "stale": false, "close": 93.8644, "change_pct": -0.5351310912223628, "change_pt": -0.5049999999999955, "total_return_pct": -0.5351310912223628, "drawdown_52w_pct": -0.6840480833427698, "position_52w_pct": 95.78071463534017, "mas": [{"period": 60, "value": 85.844595, "dist_pct": 9.342236398226355, "cross": null}, {"period": 120, "value": 79.11176416666667, "dist_pct": 18.647840796791737, "cross": null}, {"period": 200, "value": 65.9954625, "dist_pct": 42.22856609270676, "cross": null}, {"period": 240, "value": 62.27446333333333, "dist_pct": 50.72695126664817, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 9.342236398226355}, "slope_pct": 0.8927148307348975, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}, {"symbol": "DEMORATE", "label": "샘플 10년물 금리", "kind": "rate", "name": "DEMORATE", "last_date": "2026-11-27", "stale": false, "close": 4.1145, "change_pct": 2.675117909814584, "change_pt": 0.10719999999999974, "total_return_pct": 2.675117909814584, "drawdown_52w_pct": 0.0, "position_52w_pct": 100.0, "mas": [{"period": 60, "value": 3.200893333333333, "dist_pct": 28.54224029125203, "cross": null}, {"period": 120, "value": 3.5536191666666666, "dist_pct": 15.783369208339938, "cross": null}, {"period": 200, "value": 4.067579, "dist_pct": 1.153536292718571, "cross": "up"}, {"period": 240, "value": 4.074284583333333, "dist_pct": 0.9870546802541957, "cross": "up"}], "ma_order": [240, 200, 120, 60], "ma_alignment": "down", "broken": [], "nearest": {"period": 240, "dist_pct": 0.9870546802541957}, "slope_pct": 0.7467869695221063, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}], "comments": ["상승 추세 (정배열 + 모든 선 위) 2/3: 샘플 지수, 샘플 장기채 ETF", "주봉 MA 시험 중 (±1% 이내): 샘플 10년물 금리 240주 (+1.0%)"]}, {"title": "샘플 섹터", "type": "sector", "rows": [{"symbol": "DEMOS1", "label": "샘플 섹터 A", "kind": "price", "name": "샘플 섹터 A", "last_date": "2026-11-27", "stale": false, "close": 107.3668, "change_pct": -3.602294867075484, "change_pt": -4.012200000000007, "total_return_pct": -3.602294867075484, "drawdown_52w_pct": -23.800480049282413, "position_52w_pct": 13.472886258259775, "mas": [{"period": 60, "value": 121.33032, "dist_pct": -11.508681424395817, "cross": null}, {"period": 120, "value": 106.50166333333333, "dist_pct": 0.8123222113056938, "cross": null}, {"period": 200, "value": 100.42582, "dist_pct": 6.911549241021886, "cross": null}, {"period": 240, "value": 99.95516500000001, "dist_pct": 7.414959497090501, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [60], "nearest": {"period": 120, "dist_pct": 0.8123222113056938}, "slope_pct": -0.37209347010304095, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}, {"symbol": "DEMOS2", "label": "샘플 섹터 B", "kind": "price", "name": "샘플 섹터 B", "last_date": "2026-11-27", "stale": false, "close": 125.5008, "change_pct": 2.3219181935363986, "change_pt": 2.8478999999999957, "total_return_pct": 2.3219181935363986, "drawdown_52w_pct": -0.07961732727818083, "position_52w_pct": 99.74364364415685, "mas": [{"period": 60, "value": 103.00360166666665, "dist_pct": 21.841176395110207, "cross": null}, {"period": 120, "value": 95.19371416666667, "dist_pct": 31.837276335568966, "cross": null}, {"period": 200, "value": 92.2609425, "dist_pct": 36.028092277509515, "cross": null}, {"period": 240, "value": 88.61573625, "dist_pct": 41.62360469018842, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 21.841176395110207}, "slope_pct": 2.7457235998608276, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}, {"symbol": "DEMOS3", "label": "샘플 섹터 C", "kind": "price", "name": "샘플 섹터 C", "last_date": "2026-11-27", "stale": false, "close": 135.977, "change_pct": -1.8850634427571955, "change_pt": -2.612499999999983, "total_return_pct": -1.8850634427571955, "drawdown_52w_pct": -6.798550746491672, "position_52w_pct": 73.22326186606772, "mas": [{"period": 60, "value": 127.25305333333333, "dist_pct": 6.855589267327611, "cross": null}, {"period": 120, "value": 129.88651416666667, "dist_pct": 4.689082521314103, "cross": null}, {"period": 200, "value": 127.87581700000001, "dist_pct": 6.335195496737267, "cross": null}, {"period": 240, "value": 126.56634125000001, "dist_pct": 7.435356554561068, "cross": null}], "ma_order": [120, 200, 60, 240], "ma_alignment": null, "broken": [], "nearest": {"period": 120, "dist_pct": 4.689082521314103}, "slope_pct": 1.3190306585091793, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}, {"symbol": "DEMOS4", "label": "샘플 섹터 D", "kind": "price", "name": "샘플 섹터 D", "last_date": "2026-11-27", "stale": false, "close": 143.8456, "change_pct": -1.639729875358642, "change_pt": -2.397999999999996, "total_return_pct": -1.639729875358642, "drawdown_52w_pct": -19.55668421355796, "position_52w_pct": 34.35087706124407, "mas": [{"period": 60, "value": 147.6001916666667, "dist_pct": -2.5437579885708383, "cross": null}, {"period": 120, "value": 129.603355, "dist_pct": 10.989102095389436, "cross": null}, {"period": 200, "value": 112.8534785, "dist_pct": 27.46226515295229, "cross": null}, {"period": 240, "value": 108.04730458333333, "dist_pct": 33.132057809972125, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [60], "nearest": {"period": 60, "dist_pct": -2.5437579885708383}, "slope_pct": 0.9360139104600318, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}], "comments": ["상승 추세 (정배열 + 모든 선 위) 1/4: 샘플 섹터 B", "주봉 MA 시험 중 (±1% 이내): 샘플 섹터 A 120주 (+0.8%)"]}, {"title": "샘플 지수 + 환율 = 원화 계좌", "type": "fx_account", "rows": [{"symbol": "DEMOIDX", "label": "샘플 지수", "kind": "price", "name": "DEMOIDX", "last_date": "2026-11-27", "stale": false, "close": 5284.7604, "change_pct": 1.7299906660186215, "change_pt": 89.8711000000003, "total_return_pct": 1.7299906660186215, "drawdown_52w_pct": -4.0844159293733195, "position_52w_pct": 89.5782711807626, "mas": [{"period": 60, "value": 4369.6273833333335, "dist_pct": 20.943044712626403, "cross": null}, {"period": 120, "value": 3858.3661, "dist_pct": 36.96886876546006, "cross": null}, {"period": 200, "value": 3681.1623434999997, "dist_pct": 43.562274816038695, "cross": null}, {"period": 240, "value": 3568.2174854166665, "dist_pct": 48.10645431784521, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 20.943044712626403}, "slope_pct": 2.6851879516652355, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}, {"symbol": "KRW=X", "label": "원/달러", "kind": "level", "name": "KRW=X", "last_date": "2026-11-27", "stale": false, "close": 1346.021, "change_pct": 2.8596366895363934, "change_pt": 37.4212, "total_return_pct": 2.8596366895363934, "drawdown_52w_pct": -2.7446041619024197, "position_52w_pct": 85.67884617922225, "mas": [{"period": 60, "value": 1235.7585983333333, "dist_pct": 8.922648955498058, "cross": null}, {"period": 120, "value": 1149.1645175, "dist_pct": 17.130400347572493, "cross": null}, {"period": 200, "value": 1061.007344, "dist_pct": 26.862552612076907, "cross": null}, {"period": 240, "value": 1022.0230258333333, "dist_pct": 31.701631565735646, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 8.922648955498058}, "slope_pct": 1.383930590488447, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "spread_pct": null}], "account_pct": 4.639098803366037, "comments": ["샘플 지수와 원/달러가 같은 방향 → 원화 기준 +4.64%로 확대", "상승 추세 (정배열 + 모든 선 위) 1/2: 샘플 지수"]}, {"title": "내 계좌", "type": "my_account", "rows": [{"symbol": "DEMOA", "yahoo_symbol": "DEMOA", "label": "샘플 미국 대형주 ETF", "kind": "price", "currency": "USD", "is_cash": false, "eval_krw": 28808000.0, "weight_pct": 35.08152362535056, "name": "샘플 미국 대형주 ETF", "last_date": "2026-11-27", "stale": false, "close": 504.806, "change_pct": 5.05686280794011, "change_pt": 24.298599999999965, "total_return_pct": 5.05686280794011, "drawdown_52w_pct": 0.0, "position_52w_pct": 100.0, "mas": [{"period": 60, "value": 426.34625, "dist_pct": 18.402823995754613, "cross": null}, {"period": 120, "value": 371.01703583333335, "dist_pct": 36.06005957817169, "cross": null}, {"period": 200, "value": 345.5792735, "dist_pct": 46.07531142923129, "cross": null}, {"period": 240, "value": 329.6997029166667, "dist_pct": 53.11084466690961, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 18.402823995754613}, "slope_pct": 1.102889629473447, "slope_period": 60, "dividend_ttm": 6.4, "dividend_yield_pct": 1.267813774004271, "weeks": 800, "krw_change_pct": 8.061107401671874, "contribution_pctp": 2.8279592975824017}, {"symbol": "DEMOB", "yahoo_symbol": "DEMOB", "label": "샘플 미국 성장주 ETF", "kind": "price", "currency": "USD", "is_cash": false, "eval_krw": 14196250.0, "weight_pct": 17.287770055761698, "name": "샘플 미국 성장주 ETF", "last_date": "2026-11-27", "stale": false, "close": 408.1516, "change_pct": -0.8329850818795892, "change_pt": -3.4284000000000106, "total_return_pct": -0.8329850818795892, "drawdown_52w_pct": -1.140027946634481, "position_52w_pct": 94.54540397525977, "mas": [{"period": 60, "value": 361.4391233333333, "dist_pct": 12.92402334198519, "cross": null}, {"period": 120, "value": 335.29756499999996, "dist_pct": 21.72817300358265, "cross": null}, {"period": 200, "value": 306.6635085, "dist_pct": 33.09428369759879, "cross": null}, {"period": 240, "value": 290.87393625, "dist_pct": 40.319069237335285, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 12.92402334198519}, "slope_pct": 1.2154848754069247, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "krw_change_pct": 2.002831260637006, "contribution_pctp": 0.3462448629438388}, {"symbol": "DEMOD", "yahoo_symbol": "DEMOD", "label": "샘플 장기채 ETF", "kind": "price", "currency": "USD", "is_cash": false, "eval_krw": 11467800.0, "weight_pct": 13.965144981629937, "name": "샘플 장기채 ETF", "last_date": "2026-11-27", "stale": false, "close": 93.8644, "change_pct": -0.5351310912223628, "change_pt": -0.5049999999999955, "total_return_pct": -0.5351310912223628, "drawdown_52w_pct": -0.6840480833427698, "position_52w_pct": 95.78071463534017, "mas": [{"period": 60, "value": 85.844595, "dist_pct": 9.342236398226355, "cross": null}, {"period": 120, "value": 79.11176416666667, "dist_pct": 18.647840796791737, "cross": null}, {"period": 200, "value": 65.9954625, "dist_pct": 42.22856609270676, "cross": null}, {"period": 240, "value": 62.27446333333333, "dist_pct": 50.72695126664817, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 9.342236398226355}, "slope_pct": 0.8927148307348975, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "krw_change_pct": 2.30920279329232, "contribution_pctp": 0.32248351800312075}, {"symbol": "DEMOE", "yahoo_symbol": "DEMOE", "label": "샘플 금 ETF", "kind": "price", "currency": "USD", "is_cash": false, "eval_krw": 10595250.0, "weight_pct": 12.902579602592876, "name": "샘플 금 ETF", "last_date": "2026-11-27", "stale": false, "close": 256.7909, "change_pct": 2.725276554004896, "change_pt": 6.812600000000032, "total_return_pct": 2.725276554004896, "drawdown_52w_pct": 0.0, "position_52w_pct": 100.0, "mas": [{"period": 60, "value": 223.404245, "dist_pct": 14.944503404579446, "cross": null}, {"period": 120, "value": 221.4584025, "dist_pct": 15.954462373582778, "cross": null}, {"period": 200, "value": 196.93891250000001, "dist_pct": 30.391143497352257, "cross": null}, {"period": 240, "value": 183.11512333333334, "dist_pct": 40.234676047237826, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [], "nearest": {"period": 60, "dist_pct": 14.944503404579446}, "slope_pct": 0.4691348739751966, "slope_period": 60, "dividend_ttm": 0, "dividend_yield_pct": null, "weeks": 800, "krw_change_pct": 5.662846251770937, "contribution_pctp": 0.7306532454071921}, {"symbol": "DEMOC", "yahoo_symbol": "DEMOC", "label": "샘플 배당주 ETF", "kind": "price", "currency": "USD", "is_cash": false, "eval_krw": 6481800.0, "weight_pct": 7.893342815703877, "name": "샘플 배당주 ETF", "last_date": "2026-11-27", "stale": false, "close": 78.8521, "change_pct": -0.023075859987864433, "change_pt": -0.01820000000000732, "total_return_pct": -0.023075859987864433, "drawdown_52w_pct": -10.116395313182169, "position_52w_pct": 63.831538793841204, "mas": [{"period": 60, "value": 74.037075, "dist_pct": 6.503532183031258, "cross": null}, {"period": 120, "value": 75.37526249999999, "dist_pct": 4.6127036705178925, "cross": null}, {"period": 200, "value": 75.09612299999999, "dist_pct": 5.001559135083444, "cross": null}, {"period": 240, "value": 74.21344166666667, "dist_pct": 6.250428802598984, "cross": null}], "ma_order": [120, 200, 240, 60], "ma_alignment": null, "broken": [], "nearest": {"period": 120, "dist_pct": 4.6127036705178925}, "slope_pct": 0.9184248443243836, "slope_period": 60, "dividend_ttm": 3.0, "dividend_yield_pct": 3.8045911269325745, "weeks": 800, "krw_change_pct": 2.835900943789893, "contribution_pctp": 0.22384738340711796}, {"symbol": "DEMOF", "yahoo_symbol": "DEMOF", "label": "샘플 해외 분산 ETF", "kind": "price", "currency": "USD", "is_cash": false, "eval_krw": 4875200.0, "weight_pct": 5.93687322890548, "name": "샘플 해외 분산 ETF", "last_date": "2026-11-27", "stale": false, "close": 64.4239, "change_pct": -0.22209384626583617, "change_pt": -0.14339999999999975, "total_return_pct": -0.22209384626583617, "drawdown_52w_pct": -16.23806607717021, "position_52w_pct": 5.692063731782868, "mas": [{"period": 60, "value": 71.261045, "dist_pct": -9.594505665753273, "cross": null}, {"period": 120, "value": 68.75453999999999, "dist_pct": -6.2986967842414305, "cross": null}, {"period": 200, "value": 63.103207000000005, "dist_pct": 2.092909477643512, "cross": null}, {"period": 240, "value": 59.88833458333333, "dist_pct": 7.573370420504055, "cross": null}], "ma_order": [60, 120, 200, 240], "ma_alignment": "up", "broken": [60, 120], "nearest": {"period": 200, "dist_pct": 2.092909477643512}, "slope_pct": -0.880085509493489, "slope_period": 60, "dividend_ttm": 2.0, "dividend_yield_pct": 3.1044379492703795, "weeks": 800, "krw_change_pct": 2.631191766157537, "contribution_pctp": 0.15621051956617207}, {"symbol": "", "label": "예수금 (달러)", "kind": "cash", "is_cash": true, "eval_krw": 2493000.0, "weight_pct": 3.0359010829630297, "krw_change_pct": 2.8596366895363934, "mas": [], "broken": [], "nearest": null, "contribution_pctp": 0.0868157412264435}, {"symbol": "", "label": "예수금 (원화)", "kind": "cash", "is_cash": true, "eval_krw": 3200000.0, "weight_pct": 3.896864607092537, "krw_change_pct": 0.0, "mas": [], "broken": [], "nearest": null, "contribution_pctp": 0.0}], "comments": ["원화 기준 계좌 +4.69% vs DEMOIDX +1.73% (차이 +2.96%p)", "계좌를 끌어올린 종목: 샘플 미국 대형주 ETF +2.83%p, 샘플 금 ETF +0.73%p", "상승 추세 (정배열 + 모든 선 위) 4/6: 샘플 미국 대형주 ETF, 샘플 미국 성장주 ETF, 샘플 장기채 ETF, 샘플 금 ETF"], "account": {"eval_krw": 82117300.0, "profit_loss_krw": 8836300.0, "rate_pct": 12.058105102277535, "week_krw_pct": 4.694214568136287}}], "errors": {}}, "/api/trades": {"year": 2026, "fills": [{"order_id": "DEMO-0001", "account": 1, "symbol": "DEMOA", "side": "BUY", "currency": "USD", "quantity": 7.0, "price": 417.2439, "amount": 2920.7073, "commission": 7.3, "tax": 0.0, "filled_at": "2026-07-31T23:35:00+09:00", "settlement_date": "2026-07-31", "status": "FILLED", "name": "샘플 미국 대형주 ETF"}, {"order_id": "DEMO-0007", "account": 1, "symbol": "DEMOB", "side": "BUY", "currency": "USD", "quantity": 4.0, "price": 344.3522, "amount": 1377.4088, "commission": 3.44, "tax": 0.0, "filled_at": "2026-07-31T23:35:00+09:00", "settlement_date": "2026-07-31", "status": "FILLED", "name": "샘플 미국 성장주 ETF"}, {"order_id": "DEMO-0013", "account": 1, "symbol": "DEMOC", "side": "BUY", "currency": "USD", "quantity": 10.0, "price": 76.8097, "amount": 768.0970000000001, "commission": 1.92, "tax": 0.0, "filled_at": "2026-07-31T23:35:00+09:00", "settlement_date": "2026-07-31", "status": "FILLED", "name": "샘플 배당주 ETF"}, {"order_id": "DEMO-0019", "account": 1, "symbol": "DEMOD", "side": "BUY", "currency": "USD", "quantity": 15.0, "price": 89.7286, "amount": 1345.929, "commission": 3.36, "tax": 0.0, "filled_at": "2026-07-31T23:35:00+09:00", "settlement_date": "2026-07-31", "status": "FILLED", "name": "샘플 장기채 ETF"}, {"order_id": "DEMO-0025", "account": 1, "symbol": "DEMOE", "side": "BUY", "currency": "USD", "quantity": 5.0, "price": 218.5204, "amount": 1092.6019999999999, "commission": 2.73, "tax": 0.0, "filled_at": "2026-07-31T23:35:00+09:00", "settlement_date": "2026-07-31", "status": "FILLED", "name": "샘플 금 ETF"}, {"order_id": "DEMO-0031", "account": 1, "symbol": "DEMOF", "side": "BUY", "currency": "USD", "quantity": 9.0, "price": 70.9663, "amount": 638.6967000000001, "commission": 1.6, "tax": 0.0, "filled_at": "2026-07-31T23:35:00+09:00", "settlement_date": "2026-07-31", "status": "FILLED", "name": "샘플 해외 분산 ETF"}, {"order_id": "DEMO-0002", "account": 1, "symbol": "DEMOA", "side": "BUY", "currency": "USD", "quantity": 7.0, "price": 404.3638, "amount": 2830.5466, "commission": 7.08, "tax": 0.0, "filled_at": "2026-03-27T23:35:00+09:00", "settlement_date": "2026-03-27", "status": "FILLED", "name": "샘플 미국 대형주 ETF"}, {"order_id": "DEMO-0008", "account": 1, "symbol": "DEMOB", "side": "SELL", "currency": "USD", "quantity": 3.0, "price": 351.7285, "amount": 1055.1855, "commission": 2.64, "tax": 0.0, "filled_at": "2026-03-27T23:35:00+09:00", "settlement_date": "2026-03-27", "status": "FILLED", "name": "샘플 미국 성장주 ETF"}, {"order_id": "DEMO-0014", "account": 1, "symbol": "DEMOC", "side": "BUY", "currency": "USD", "quantity": 10.0, "price": 78.4695, "amount": 784.6949999999999, "commission": 1.96, "tax": 0.0, "filled_at": "2026-03-27T23:35:00+09:00", "settlement_date": "2026-03-27", "status": "FILLED", "name": "샘플 배당주 ETF"}, {"order_id": "DEMO-0020", "account": 1, "symbol": "DEMOD", "side": "BUY", "currency": "USD", "quantity": 15.0, "price": 82.561, "amount": 1238.4150000000002, "commission": 3.1, "tax": 0.0, "filled_at": "2026-03-27T23:35:00+09:00", "settlement_date": "2026-03-27", "status": "FILLED", "name": "샘플 장기채 ETF"}, {"order_id": "DEMO-0026", "account": 1, "symbol": "DEMOE", "side": "SELL", "currency": "USD", "quantity": 4.0, "price": 201.4051, "amount": 805.6204, "commission": 2.01, "tax": 0.0, "filled_at": "2026-03-27T23:35:00+09:00", "settlement_date": "2026-03-27", "status": "FILLED", "name": "샘플 금 ETF"}, {"order_id": "DEMO-0032", "account": 1, "symbol": "DEMOF", "side": "BUY", "currency": "USD", "quantity": 9.0, "price": 74.2633, "amount": 668.3697, "commission": 1.67, "tax": 0.0, "filled_at": "2026-03-27T23:35:00+09:00", "settlement_date": "2026-03-27", "status": "FILLED", "name": "샘플 해외 분산 ETF"}], "summary": {"by_kind": [{"currency": "USD", "side": "BUY", "count": 10, "amount": 13665.4671, "commission": 34.160000000000004, "tax": 0.0}, {"currency": "USD", "side": "SELL", "count": 2, "amount": 1860.8059, "commission": 4.65, "tax": 0.0}], "first_filled_at": "2026-03-27T23:35:00+09:00", "last_filled_at": "2026-07-31T23:35:00+09:00"}, "realized": {"year": 2026, "sells": [{"symbol": "DEMOB", "settlement_date": "2026-03-27", "quantity": 3.0, "proceeds_krw": 1242533.3308956001, "cost_krw": 881628.3451387801, "gain_krw": 360904.98575682007, "fx": 1180.5032, "name": "샘플 미국 성장주 ETF"}, {"symbol": "DEMOE", "settlement_date": "2026-03-27", "quantity": 4.0, "proceeds_krw": 948664.6487532802, "cost_krw": 904875.3134668799, "gain_krw": 43789.33528640028, "fx": 1180.5032, "name": "샘플 금 ETF"}], "total_gain_krw": 404694.32104322035, "complete": true, "unknown_count": 0, "missing_buys": [], "missing_fx": []}}, "/api/dividends": {"year": 2026, "rows": [{"symbol": "DEMOA", "ex_date": "2026-09-15", "per_share": 1.6, "currency": "USD", "shares": 42.0, "gross": 67.2, "gross_krw": 89917.75296, "withholding_pct": 15.0, "withheld_krw": 13487.662944, "net_krw": 76430.090016, "name": "샘플 미국 대형주 ETF"}, {"symbol": "DEMOC", "ex_date": "2026-09-15", "per_share": 0.75, "currency": "USD", "shares": 60.0, "gross": 45.0, "gross_krw": 60212.780999999995, "withholding_pct": 15.0, "withheld_krw": 9031.91715, "net_krw": 51180.863849999994, "name": "샘플 배당주 ETF"}, {"symbol": "DEMOF", "ex_date": "2026-09-15", "per_share": 0.5, "currency": "USD", "shares": 55.0, "gross": 27.5, "gross_krw": 36796.699499999995, "withholding_pct": 15.0, "withheld_krw": 5519.504924999999, "net_krw": 31277.194574999994, "name": "샘플 해외 분산 ETF"}, {"symbol": "DEMOA", "ex_date": "2026-06-15", "per_share": 1.6, "currency": "USD", "shares": 35.0, "gross": 56.0, "gross_krw": 65726.88080000001, "withholding_pct": 15.0, "withheld_krw": 9859.032120000002, "net_krw": 55867.84868000001, "name": "샘플 미국 대형주 ETF"}, {"symbol": "DEMOC", "ex_date": "2026-06-15", "per_share": 0.75, "currency": "USD", "shares": 50.0, "gross": 37.5, "gross_krw": 44013.536250000005, "withholding_pct": 15.0, "withheld_krw": 6602.0304375000005, "net_krw": 37411.5058125, "name": "샘플 배당주 ETF"}, {"symbol": "DEMOF", "ex_date": "2026-06-15", "per_share": 0.5, "currency": "USD", "shares": 46.0, "gross": 23.0, "gross_krw": 26994.968900000003, "withholding_pct": 15.0, "withheld_krw": 4049.245335000001, "net_krw": 22945.723565000004, "name": "샘플 해외 분산 ETF"}, {"symbol": "DEMOA", "ex_date": "2026-03-15", "per_share": 1.6, "currency": "USD", "shares": 28.0, "gross": 44.800000000000004, "gross_krw": 54191.11488000001, "withholding_pct": 15.0, "withheld_krw": 8128.667232000002, "net_krw": 46062.44764800001, "name": "샘플 미국 대형주 ETF"}, {"symbol": "DEMOC", "ex_date": "2026-03-15", "per_share": 0.75, "currency": "USD", "shares": 40.0, "gross": 30.0, "gross_krw": 36288.693, "withholding_pct": 15.0, "withheld_krw": 5443.30395, "net_krw": 30845.389049999998, "name": "샘플 배당주 ETF"}, {"symbol": "DEMOF", "ex_date": "2026-03-15", "per_share": 0.5, "currency": "USD", "shares": 37.0, "gross": 18.5, "gross_krw": 22378.02735, "withholding_pct": 15.0, "withheld_krw": 3356.7041025000003, "net_krw": 19021.3232475, "name": "샘플 해외 분산 ETF"}], "total_gross_krw": 436520.45464, "total_withheld_krw": 65478.06819600001, "total_net_krw": 371042.386444, "notes": ["DEMOF: 체결 내역에 없는 1주는 올해 처음부터 들고 있던 것으로 계산"]}, "/api/strategy-templates": {"templates": {"ma-default": {"label": "MA 기본 전략 (real/ 설정값)", "assign_mode": "order", "steps": [{"id": "s1", "indicator": "MA", "params": {"interval": "week", "period": 60}, "buy_pct": 5.0}, {"id": "s2", "indicator": "MA", "params": {"interval": "week", "period": 120}, "buy_pct": 10.0}, {"id": "s3", "indicator": "MA", "params": {"interval": "week", "period": 200}, "buy_pct": 15.0}, {"id": "s4", "indicator": "MA", "params": {"interval": "week", "period": 240}, "buy_pct": 20.0}], "recovery_steps": [{"id": "r1", "indicator": "MA", "params": {"interval": "week", "period": 20}}, {"id": "r2", "indicator": "MA", "params": {"interval": "week", "period": 60}}, {"id": "r3", "indicator": "MA", "params": {"interval": "week", "period": 120}}, {"id": "r4", "indicator": "MA", "params": {"interval": "week", "period": 200}}, {"id": "r5", "indicator": "MA", "params": {"interval": "week", "period": 240}}], "recovery_pct": 50.0, "multiplier_steps": [], "multiplier_factor": 1.0, "cycle_steps": [{"sell_pct": 40.0, "buy_pct": 5.0}, {"sell_pct": 30.0, "buy_pct": 10.0}, {"sell_pct": 20.0, "buy_pct": 15.0}, {"sell_pct": 10.0, "buy_pct": 20.0}]}}, "assignments": {}, "default_template": "ma-default", "excluded_symbols": [], "position_pct": {}}};</script>
+<script>
+// 샘플 화면용: 서버 대신 fixtures.json을 돌려주는 fetch. 계좌·키·실제 시세는 쓰지 않는다.
+(function () {
+  const realFetch = window.fetch.bind(window);
+  let fixtures = null;
+  const load = () => fixtures ? Promise.resolve(fixtures)
+    : Promise.resolve(window.__FIXTURES__).then(j => (fixtures = j));
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const NAMES = [{"symbol": "DEMOA", "name": "샘플 미국 대형주 ETF"}, {"symbol": "DEMOB", "name": "샘플 미국 성장주 ETF"}, {"symbol": "DEMOC", "name": "샘플 배당주 ETF"}, {"symbol": "DEMOD", "name": "샘플 장기채 ETF"}, {"symbol": "DEMOE", "name": "샘플 금 ETF"}, {"symbol": "DEMOF", "name": "샘플 해외 분산 ETF"}, {"symbol": "DEMOG", "name": "샘플 반도체 ETF"}, {"symbol": "DEMOH", "name": "샘플 헬스케어 ETF"}];
+  window.fetch = async function (url, opts) {
+    const u = new URL(String(url), location.href);
+    if (!u.pathname.includes('/api/')) return realFetch(url, opts);
+    const path = '/api/' + u.pathname.split('/api/')[1];
+    const method = ((opts && opts.method) || 'GET').toUpperCase();
+    const fx = await load();
+    if (method === 'GET') {
+      if (path === '/api/session') return json(200, { logged_in: true, saved_credentials: false, keychain_supported: false });
+      if (path === '/api/search') {
+        const q = (u.searchParams.get('q') || '').toLowerCase();
+        return json(200, { results: NAMES.filter(n => (n.symbol + n.name).toLowerCase().includes(q)) });
+      }
+      if (fx[path] !== undefined) return json(200, fx[path]);
+      return json(404, { error: '샘플 화면에 없는 데이터입니다.' });
+    }
+    let body = {};
+    try { body = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+    return json(200, { ok: true, sample: true, ...body });
+  };
+})();
+
+</script>
+<script>
+// 공용 도우미: DOM 찾기, 이스케이프, 숫자 포맷, API 호출, 저장 버튼 흐름, 종목 검색 자동완성.
+// 모든 화면 스크립트(portfolio/watch/strategy/report/app.js)보다 먼저 로드된다.
+
+const $ = id => document.getElementById(id);
+
+// API에서 온 문자열(종목명·사용자가 입력한 이름 등)을 innerHTML에 넣기 전에 항상 거친다.
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function fmtWon(n) {
+  return Math.round(n).toLocaleString('ko-KR') + '원';
+}
+function fmtUsd(n) {
+  const sign = n < 0 ? '-' : '';
+  return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtPct(n) {
+  return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+function fmtPrice(price, currency) {
+  return currency === 'USD' ? fmtUsd(price) : Math.round(price).toLocaleString('ko-KR');
+}
+function signClass(n) {
+  return n > 0 ? 'profit' : (n < 0 ? 'loss' : '');
+}
+function nameWithSymbol(name, symbol) {
+  return `${esc(name)} <span class="muted">(${esc(symbol)})</span>`;
+}
+function parseSymbolList(text) {
+  return text.split(/[,\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+}
+
+function showMsg(el, text) {
+  el.textContent = text;
+  el.style.display = 'block';
+}
+function hideEl(el) {
+  el.style.display = 'none';
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
+}
+async function postJson(url, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
+}
+
+// 설정 저장 버튼 공통 흐름: 버튼 잠금 → POST → 실패면 에러 표시 / 성공이면 "저장됨" + onSuccess(data).
+async function runSave({ btn, errEl, savedEl, url, body, onSuccess, busyText }) {
+  hideEl(errEl);
+  if (savedEl) hideEl(savedEl);
+  const label = btn.textContent;
+  btn.disabled = true;
+  if (busyText) btn.textContent = busyText;
+  try {
+    const { ok, data } = await postJson(url, body);
+    if (!ok) {
+      showMsg(errEl, data.error || '저장에 실패했습니다.');
+      return;
+    }
+    if (savedEl) savedEl.style.display = 'inline';
+    if (onSuccess) await onSuccess(data);
+  } catch (e) {
+    showMsg(errEl, '서버에 연결할 수 없습니다.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+// 종목 검색 자동완성(관심종목 등이 같이 씀). 토스 API엔 검색이 없어서 서버가 네이버
+// 자동완성 후보를 토스로 검증해서 돌려준다. 입력이 멈추고 300ms 뒤에 조회하고, 늦게 온 옛 응답은 버린다.
+// tagFor(result)로 후보 옆에 붙일 문구(예: "이미 등록됨")를 정할 수 있다.
+function attachSymbolSearch({ input, suggestions, onPick, tagFor = () => '' }) {
+  let seq = 0;
+  let timer = null;
+  const hide = () => { suggestions.style.display = 'none'; suggestions.innerHTML = ''; };
+  const render = results => {
+    suggestions.innerHTML = results.length ? '' : '<div class="empty">검색 결과가 없습니다.</div>';
+    results.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `<span>${esc(r.name)}</span><span class="sym">${esc(r.symbol)}${esc(tagFor(r))}</span>`;
+      div.addEventListener('click', () => {
+        hide();
+        input.value = '';
+        onPick(r);
+      });
+      suggestions.appendChild(div);
+    });
+    suggestions.style.display = 'block';
+  };
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    clearTimeout(timer);
+    if (!q) return hide();
+    timer = setTimeout(async () => {
+      const mySeq = ++seq;
+      try {
+        const { ok, data } = await getJson('/api/search?q=' + encodeURIComponent(q));
+        if (ok && mySeq === seq) render(data.results || []);
+      } catch (e) { /* 자동완성 실패는 조용히 무시(다음 입력에서 다시 시도) */ }
+    }, 300);
+  });
+  document.addEventListener('click', e => {
+    if (!suggestions.parentElement.contains(e.target)) hide();
+  });
+}
+
+</script>
+<script>
+// 포트폴리오: 요약 카드, 보유 비중·원/달러 도넛, 리밸런싱 목표, 현금, 코어/기타 종목 표.
+
+let cashSymbolsDraft = new Set();  // 현금 취급 종목 설정 (체크박스 화면용 임시 상태)
+let heldSymbolsInfo = [];          // 현재 보유 중인 전체 종목 [{symbol, name, qty}]
+let usCurrencyMode = 'krw';        // 해외 종목 표시 통화 'krw' | 'usd' (재조회 없이 캐시된 행으로 다시 그림)
+let lastStocks = [];
+let coreSymbols = new Set();       // 저장된 코어 종목 (표를 나누는 기준)
+let coreSymbolsDraft = new Set();  // 코어 종목 설정 체크박스의 임시 상태
+
+// ---------- 헤더 환율 ----------
+// "USD/KRW 1,391.20   USD/JPY 147.33 (23:17 기준)" (출처는 화면에 안 보여줌, 시각만 표시)
+function renderFxDisplay(usdKrw, usdJpy) {
+  let text = `USD/KRW ${usdKrw.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  if (usdJpy) text += `   USD/JPY ${usdJpy.rate.toLocaleString('en-US', { maximumFractionDigits: 2 })} (${usdJpy.as_of} 기준)`;
+  $('fxDisplay').textContent = text;
+}
+
+// ---------- 코어/기타 종목 표 ----------
+function stockRow(r, evalText, plText, plValue) {
+  return `
+    <td>${nameWithSymbol(r['종목'], r['심볼'])}</td>
+    <td>${r['수량'].toLocaleString('ko-KR')}</td>
+    <td>${evalText}</td>
+    <td class="${signClass(plValue)}">${plText}</td>
+    <td class="${signClass(r['수익률(%)'])}">${fmtPct(r['수익률(%)'])}</td>
+    <td>${r['지분율(%)'].toFixed(2)}%</td>`;
+}
+
+// '$' 모드는 해외(달러) 종목에만 적용한다. 원화 종목은 항상 원.
+function stockCells(r) {
+  const usd = usCurrencyMode === 'usd' && r['통화'] === 'USD';
+  const fmt = v => (v == null ? '-' : (usd ? fmtUsd(v) : fmtWon(v)));
+  const pl = usd ? r['손익(외화)'] : r['손익(원)'];
+  return stockRow(r, fmt(usd ? r['평가금액(외화)'] : r['평가금액(원)']), fmt(pl), pl || 0);
+}
+
+function renderStockTable(tbody, rows, emptyText) {
+  tbody.innerHTML = rows.length ? '' : `<tr class="empty-row"><td colspan="6">${emptyText}</td></tr>`;
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = stockCells(r);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderStockTables(rows) {
+  lastStocks = rows;
+  renderStockTable($('coreRows'), rows.filter(r => coreSymbols.has(r['심볼'])), '코어 종목이 없습니다. 설정 메뉴의 "코어 종목 설정"에서 골라 주세요.');
+  renderStockTable($('otherRows'), rows.filter(r => !coreSymbols.has(r['심볼'])), '기타 종목이 없습니다.');
+}
+
+document.querySelectorAll('.currency-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    usCurrencyMode = btn.dataset.mode;
+    document.querySelectorAll('.currency-toggle button').forEach(b => b.classList.toggle('active', b.dataset.mode === usCurrencyMode));
+    renderStockTables(lastStocks);
+  });
+});
+
+// ---------- 보유 비중 도넛 / 원-달러 비율 도넛 ----------
+// dataviz 스킬의 검증된 다크모드 카테고리 팔레트 (real/dashboard.html과 같은 값).
+const CAT_PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767',
+  '#76589d', '#8f5d04', '#0c71a0'];
+const CASH_COLOR = '#898781'; // "현금"은 실제 종목이 아니라서 중립색
+const charts = {};
+let lastRebalance = [];
+let lastCurrencySplit = { krw_pct: 0, usd_pct: 0, krw_target_pct: 0, usd_target_pct: 0 };
+const fmtShortPct = v => (Math.round(v * 10) / 10) + '%';
+
+// Chart.js 내장 legend(클릭하면 조각 토글) + generateLabels로 "현재% / 목표%"를 붙인다.
+function donutOptions(generateLabels) {
+  return {
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'right',
+        labels: { color: '#e6edf3', boxWidth: 12, generateLabels },
+        onClick: (e, item, legend) => {
+          if (item.extra) return; // 목표만 있고 도넛 조각이 없는(0%) 항목은 토글할 게 없음
+          Chart.overrides.doughnut.plugins.legend.onClick.call(legend, e, item, legend);
+        },
+      },
+      datalabels: { color: '#0d1117', font: { weight: 'bold', size: 12 }, formatter: v => (v >= 1 ? v.toFixed(1) + '%' : '') },
+    },
+  };
+}
+
+function drawDonut(key, canvasId, items, legendLabels) {
+  const labels = items.map(it => it.label);
+  const values = items.map(it => it.pct);
+  const colors = items.map(it => it.color);
+  const chart = charts[key];
+  if (!chart) {
+    charts[key] = new Chart($(canvasId), {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data: values, backgroundColor: colors }] },
+      plugins: [ChartDataLabels],
+      options: donutOptions(legendLabels),
+    });
+    return;
+  }
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = values;
+  chart.data.datasets[0].backgroundColor = colors; // 정렬 순서가 바뀌어도 색이 항목을 따라가게
+  chart.update();
+}
+
+function categoryColorFor(label) {
+  if (label === '나머지' || label === '현금') return CASH_COLOR;
+  const idx = lastRebalance.filter(r => r.label !== '나머지' && r.label !== '현금').findIndex(r => r.label === label);
+  return CAT_PALETTE[idx % CAT_PALETTE.length];
+}
+
+// 범례: "분류  현재% / 목표%". 현재 0%(도넛에 조각 없음)인 카테고리는 회색으로 범례에만 추가.
+function allocLegendLabels(chart) {
+  const byLabel = Object.fromEntries(lastRebalance.map(r => [r.label, r]));
+  const base = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+  const shown = new Set(base.map(it => it.text));
+  base.forEach(it => {
+    const r = byLabel[it.text];
+    if (r) it.text = r.category === false
+      ? `${it.text}  ${fmtShortPct(r.current_pct)}` // 목표를 설정하지 않은 항목은 리밸런싱 계산에서 빠지므로 목표를 표시하지 않는다
+      : `${it.text}  ${fmtShortPct(r.current_pct)} / ${fmtShortPct(r.target_pct)}`;
+  });
+  const extras = lastRebalance
+    .filter(r => r.category !== false && !shown.has(r.label) && r.target_pct > 0)
+    .sort((a, b) => b.target_pct - a.target_pct)
+    .map(r => ({ text: `${r.label}  0% / ${fmtShortPct(r.target_pct)}`, fillStyle: categoryColorFor(r.label),
+      strokeStyle: categoryColorFor(r.label), fontColor: '#8b949e', hidden: false, extra: true }));
+  return base.concat(extras);
+}
+
+function renderAllocChart(rebalance) {
+  lastRebalance = rebalance;
+  const items = rebalance
+    .filter(r => r.current_pct > 0.01) // 아직 안 산(0%) 카테고리는 범례에만
+    .sort((a, b) => b.current_pct - a.current_pct)
+    .map(r => ({ label: r.label, pct: r.current_pct, color: categoryColorFor(r.label) }));
+  drawDonut('alloc', 'allocChart', items, allocLegendLabels);
+}
+
+function renderRebalancePlan(plan) {
+  const status = $('rebalancePlanStatus');
+  status.className = 'rb-plan-status ' + (plan.ready ? 'ready' : 'warn');
+  status.textContent = plan.ready
+    ? `카테고리 목표 합계 ${fmtShortPct(plan.target_total_pct)} · 금액 기준 리밸런싱 가능`
+    : (plan.rows || []).length
+      ? `카테고리 목표 합계 ${fmtShortPct(plan.target_total_pct)} · 100%로 맞춰주세요`
+      : '목표를 설정한 카테고리가 없습니다';
+
+  const actionText = row => {
+    if (row.action === 'buy') return `<span class="profit">매수 ${fmtWon(row.difference_krw)}</span>`;
+    if (row.action === 'sell') return `<span class="loss">매도 ${fmtWon(-row.difference_krw)}</span>`;
+    return '<span class="muted">유지</span>';
+  };
+  $('rebalancePlanRows').innerHTML = (plan.rows || []).length
+    ? plan.rows.map(row => `<tr>
+        <td>${esc(row.label)}</td>
+        <td>${fmtWon(row.current_krw)} <span class="muted">(${fmtShortPct(row.current_pct)})</span></td>
+        <td>${fmtWon(row.target_krw)} <span class="muted">(${fmtShortPct(row.target_pct)})</span></td>
+        <td>${actionText(row)}</td>
+      </tr>`).join('')
+    : '<tr class="empty-row"><td colspan="4">목표를 설정한 카테고리가 없습니다.</td></tr>';
+  $('rebalancePlanTotals').textContent =
+    `총 매도 ${fmtWon(plan.sell_total_krw)} · 총 매수 ${fmtWon(plan.buy_total_krw)} · 자금 차이 ${fmtWon(plan.funding_gap_krw)}`;
+  $('rebalancePlanWarnings').innerHTML = (plan.warnings || []).map(x => `<li>${esc(x)}</li>`).join('');
+}
+
+function currencyLegendLabels(chart) {
+  const s = lastCurrencySplit;
+  const byLabel = { '원화': [s.krw_pct, s.krw_target_pct], '달러': [s.usd_pct, s.usd_target_pct] };
+  const base = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+  base.forEach(it => {
+    const r = byLabel[it.text];
+    if (r) it.text = `${it.text}  ${fmtShortPct(r[0])} / ${fmtShortPct(r[1])}`;
+  });
+  return base;
+}
+
+function renderCurrencyChart(split) {
+  lastCurrencySplit = split;
+  const items = [
+    { label: '원화', pct: split.krw_pct, color: '#3987e5' },
+    { label: '달러', pct: split.usd_pct, color: '#199e70' },
+  ].sort((a, b) => b.pct - a.pct);
+  drawDonut('currency', 'currencyChart', items, currencyLegendLabels);
+}
+
+// ---------- 자산가치 변화 ----------
+let assetHistory = [];        // [{date, krw, usd}] (서버가 날짜순으로 준다)
+let assetCurrency = 'krw';
+
+function renderAssetChart(history) {
+  assetHistory = history;
+  const isUsd = assetCurrency === 'usd';
+  const fmt = isUsd ? fmtUsd : fmtWon;
+  const labels = history.map(h => h.date);
+  const values = history.map(h => h[assetCurrency]);
+  $('assetChartHint').textContent = (history.length
+    ? `${history[0].date}부터 기록. 보유 화면을 불러온 날만 남습니다(하루 1개, 마지막 조회 값).`
+    : '아직 기록이 없습니다.') + (isUsd ? ' 달러 값은 각 날짜의 환율 기준입니다.' : '');
+  if (!charts.asset) {
+    charts.asset = new Chart($('assetChart'), {
+      type: 'line',
+      data: { labels, datasets: [{ data: values, borderColor: '#3987e5', backgroundColor: '#3987e5', borderWidth: 2 }] },
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#8b949e', maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } },
+          y: { ticks: { color: '#8b949e' }, grid: { color: '#30363d' } },
+        },
+      },
+    });
+  }
+  const chart = charts.asset;
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = values;
+  chart.data.datasets[0].pointRadius = history.length > 60 ? 0 : 3; // 점이 하나뿐일 때도 보이게
+  chart.options.plugins.tooltip = { callbacks: { label: item => fmt(item.parsed.y) } };
+  chart.options.scales.y.ticks.callback = v => (isUsd ? '$' : '₩') +
+    new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 2 }).format(v);
+  chart.update();
+}
+
+document.querySelectorAll('.asset-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    assetCurrency = btn.dataset.currency;
+    document.querySelectorAll('.asset-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+    renderAssetChart(assetHistory);
+  });
+});
+
+// 두 도넛을 동시에 보여주면 legend 길이 차이로 크기가 달라 보여서 탭으로 하나씩만 보여준다. 숨겨져 있던
+// 캔버스가 다시 보일 때 Chart.js가 크기를 다시 계산하도록 resize()를 호출한다.
+document.querySelectorAll('.chart-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.chart-tab').forEach(t => t.classList.toggle('active', t === tab));
+    const showAlloc = tab.dataset.tab === 'alloc';
+    $('allocTabPanel').style.display = showAlloc ? '' : 'none';
+    $('currencyTabPanel').style.display = showAlloc ? 'none' : '';
+    charts[showAlloc ? 'alloc' : 'currency']?.resize();
+  });
+});
+
+// ---------- 리밸런싱 목표 설정 ----------
+// 카테고리로 안 묶인 종목/예수금은 각각 개별 항목으로 표시되고 목표%는 전부 "기본 목표%"로 고정된다.
+let rebalanceDraft = { targets: [], default_rest_target_pct: 5, krw_target_pct: 50, cash_target_pct: null };
+
+function setRebalanceDraft(data) {
+  rebalanceDraft = {
+    targets: (data.targets || []).map(t => ({ ...t, symbols: [...t.symbols] })),
+    default_rest_target_pct: data.default_rest_target_pct,
+    krw_target_pct: data.krw_target_pct,
+    cash_target_pct: data.cash_target_pct,
+  };
+  renderRebalancePanel();
+}
+
+function updateRebalanceSum() {
+  const cashTarget = $('cashTargetInput').value === '' ? 0 : (parseFloat($('cashTargetInput').value) || 0);
+  const categorySum = rebalanceDraft.targets.reduce((s, t) => s + (parseFloat(t.target_pct) || 0), 0) + cashTarget;
+  $('rebalanceSum').textContent = `카테고리 목표% 합계: ${Math.round(categorySum * 10) / 10}% (현금 목표 포함, 카테고리에 넣지 않은 종목은 계산에서 제외됩니다)`;
+  const krwTarget = parseFloat($('krwTargetInput').value) || 0;
+  $('usdTargetHint').textContent = `(달러 목표: ${Math.round((100 - krwTarget) * 10) / 10}%)`;
+}
+
+function renderRebalancePanel() {
+  const container = $('rebalanceCategories');
+  container.innerHTML = '';
+  rebalanceDraft.targets.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'rb-category-row';
+    row.innerHTML = `
+      <input type="text" placeholder="카테고리 이름" value="${esc(t.label)}" data-field="label">
+      <input type="text" placeholder="종목 코드 (쉼표로 구분, 예: 069500, 114800)" value="${esc(t.symbols.join(', '))}" data-field="symbols">
+      <input type="number" min="0" max="100" step="0.1" value="${t.target_pct}" data-field="target_pct">
+      <button type="button" class="rb-remove">삭제</button>`;
+    const field = name => row.querySelector(`[data-field="${name}"]`);
+    field('label').addEventListener('input', e => { t.label = e.target.value; });
+    field('symbols').addEventListener('input', e => { t.symbols = parseSymbolList(e.target.value); });
+    field('target_pct').addEventListener('input', e => { t.target_pct = parseFloat(e.target.value) || 0; updateRebalanceSum(); });
+    row.querySelector('.rb-remove').addEventListener('click', () => {
+      rebalanceDraft.targets.splice(i, 1);
+      renderRebalancePanel();
+    });
+    container.appendChild(row);
+  });
+  $('restPctInput').value = rebalanceDraft.default_rest_target_pct;
+  $('krwTargetInput').value = rebalanceDraft.krw_target_pct;
+  $('cashTargetInput').value = rebalanceDraft.cash_target_pct ?? '';
+  updateRebalanceSum();
+}
+
+async function loadRebalanceConfig() {
+  const { ok, data } = await getJson('/api/rebalance-config');
+  if (ok) setRebalanceDraft(data);
+}
+
+// 카테고리 설정과 원/달러 목표는 같은 rebalance.json을 쓰는 다른 화면이라, 어느 버튼을 눌러도 전체를 저장한다.
+function saveRebalanceSettings(errId, savedId, btnId) {
+  return runSave({
+    btn: $(btnId), errEl: $(errId), savedEl: $(savedId), url: '/api/rebalance-config',
+    body: {
+      targets: rebalanceDraft.targets,
+      default_rest_target_pct: parseFloat($('restPctInput').value) || 0,
+      krw_target_pct: parseFloat($('krwTargetInput').value) || 0,
+      cash_target_pct: $('cashTargetInput').value === '' ? null : parseFloat($('cashTargetInput').value) || 0,
+    },
+    onSuccess: async data => {
+      setRebalanceDraft(data);
+      await loadHoldings(); // 저장된 목표를 도넛/범례에 바로 반영
+    },
+  });
+}
+
+$('restPctInput').addEventListener('input', updateRebalanceSum);
+$('krwTargetInput').addEventListener('input', updateRebalanceSum);
+$('cashTargetInput').addEventListener('input', updateRebalanceSum);
+$('addCategoryBtn').addEventListener('click', () => {
+  rebalanceDraft.targets.push({ label: '', symbols: [], target_pct: 0 });
+  renderRebalancePanel();
+});
+$('resetRebalanceBtn').addEventListener('click', loadRebalanceConfig);
+$('saveRebalanceBtn').addEventListener('click', () => saveRebalanceSettings('rebalanceError', 'rebalanceSaved', 'saveRebalanceBtn'));
+$('saveCurrencyTargetBtn').addEventListener('click', () => saveRebalanceSettings('currencyTargetError', 'currencyTargetSaved', 'saveCurrencyTargetBtn'));
+
+// ---------- 현금 ----------
+function renderCashTable(cash) {
+  // 원화·달러를 박스 하나씩으로 나눠 각 통화 값 그대로 보여준다.
+  const box = (title, deposit, isUsd, fmt) => {
+    const stocks = (cash.stocks || []).filter(r => (r['통화'] === 'USD') === isUsd);
+    const amountOf = r => isUsd ? r['평가금액(외화)'] : r['평가금액(원)'];
+    const total = stocks.reduce((sum, r) => sum + amountOf(r), deposit || 0);
+    const lines = stocks.map(r => [`${esc(r['종목'])} (${esc(r['심볼'])})`, amountOf(r)]);  // 예수금은 큰 금액에만 포함
+    return `<div class="cash-box"><div class="label">${title}</div><div class="value">${fmt(total)}</div>` +
+      lines.map(([label, amount]) => `<div class="line"><span>${label}</span><span>${fmt(amount)}</span></div>`).join('') +
+      '</div>';
+  };
+  $('cashBoxes').innerHTML = box('원화', cash.krw, false, fmtWon) + box('달러', cash.usd, true, fmtUsd);
+}
+
+function renderCashSymbolPicker() {
+  renderSymbolPicker($('cashSymbolPicker'), heldSymbolsInfo, cashSymbolsDraft, renderCashSymbolPicker);
+}
+
+// 코어 후보는 현금 취급 종목을 뺀 보유 종목
+function renderCoreSymbolPicker() {
+  renderSymbolPicker($('coreSymbolPicker'), lastStocks.map(r => ({ symbol: r['심볼'], name: r['종목'], qty: r['수량'] })),
+    coreSymbolsDraft, renderCoreSymbolPicker);
+}
+
+function renderSymbolPicker(picker, items, draft, rerender) {
+  picker.innerHTML = '';
+  const held = new Set(items.map(s => s.symbol));
+
+  // 1) 현재 보유 중인 종목: 체크박스로 선택
+  items.forEach(s => {
+    const row = document.createElement('label');
+    row.className = 'cash-symbol-row';
+    row.innerHTML = `
+      <input type="checkbox" ${draft.has(s.symbol) ? 'checked' : ''}>
+      <span>${esc(s.name)}</span>
+      <span class="name">(${esc(s.symbol)}, ${s.qty.toLocaleString('ko-KR')}주)</span>`;
+    row.querySelector('input').addEventListener('change', e => {
+      if (e.target.checked) draft.add(s.symbol);
+      else draft.delete(s.symbol);
+    });
+    picker.appendChild(row);
+  });
+
+  // 2) 설정은 돼 있지만 지금은 미보유인 종목: 해제 버튼만 제공
+  [...draft].filter(sym => !held.has(sym)).forEach(sym => {
+    const row = document.createElement('div');
+    row.className = 'cash-symbol-row';
+    row.innerHTML = `<span>${esc(sym)}</span><span class="unheld-tag">미보유 · 0주 · 설정만 남아있음</span>
+      <button class="unset" type="button">해제</button>`;
+    row.querySelector('button').addEventListener('click', () => {
+      draft.delete(sym);
+      rerender();
+    });
+    picker.appendChild(row);
+  });
+
+  if (!items.length && !draft.size) picker.innerHTML = '<div class="muted">보유 종목이 없습니다.</div>';
+}
+
+$('saveCashSymbolsBtn').addEventListener('click', () => runSave({
+  btn: $('saveCashSymbolsBtn'), errEl: $('cashSymbolsError'), savedEl: $('cashSymbolsSaved'),
+  url: '/api/cash-symbols', body: { symbols: [...cashSymbolsDraft] },
+  onSuccess: loadHoldings, // 현금/종목 표 다시 계산
+}));
+
+$('saveCoreSymbolsBtn').addEventListener('click', () => runSave({
+  btn: $('saveCoreSymbolsBtn'), errEl: $('coreSymbolsError'), savedEl: $('coreSymbolsSaved'),
+  url: '/api/core-symbols', body: { symbols: [...coreSymbolsDraft] },
+  onSuccess: () => Promise.all([loadHoldings(), loadCoreStrategy()]), // 코어/기타 표와 분할매수 다시 계산
+}));
+
+// ---------- 불러오기 ----------
+async function loadHoldings() {
+  const banner = $('dashboardError');
+  let holdings, cashSymbols, core;
+  try {
+    [holdings, cashSymbols, core] = await Promise.all(
+      [getJson('/api/holdings'), getJson('/api/cash-symbols'), getJson('/api/core-symbols')]);
+  } catch (e) {
+    return showMsg(banner, '서버에 연결할 수 없습니다.');
+  }
+  if (holdings.status === 401) return showLoggedOut(); // 세션이 실제로 만료된 경우에만 로그인 화면으로
+  if (!holdings.ok) return showMsg(banner, holdings.data.error || `보유종목 조회에 실패했습니다 (${holdings.status}).`);
+  hideEl(banner);
+
+  const data = holdings.data;
+  if (core.ok) coreSymbols = new Set(core.data.symbols || []);
+  coreSymbolsDraft = new Set(coreSymbols);
+  renderStockTables(data.stocks);
+  renderCoreSymbolPicker();
+  $('saveCoreSymbolsBtn').disabled = !core.ok;  // 못 읽은 상태에서 저장해 기존 설정을 덮어쓰지 않게
+  renderCashTable(data.cash);
+  renderAssetChart(data.asset_history || []);
+  renderAllocChart(data.rebalance);
+  renderRebalancePlan(data.rebalance_plan);
+  renderCurrencyChart(data.currency_split);
+  renderFxDisplay(data.usd_krw, data.usd_jpy);
+
+  const t = data.invested_totals;  // 현금(예수금·현금 취급 종목) 제외
+  $('totalBasis').textContent = {
+    toss: '손익·수익률: 토스 앱 원화 기준 (비용 반영, 총 손익 금액은 수익률에서 역산)',
+    toss_estimated: '손익·수익률: 토스 원화 기준에서 현금 취급 종목 몫을 뺀 추정값',
+    current_fx: '손익·수익률: 토스 요약값이 없어 현재 환율로 계산 (환차손익 제외, 토스 앱과 다를 수 있음)',
+  }[t.basis] || '';
+  $('totalEval').textContent = fmtWon(t.eval_krw);
+  $('totalPl').textContent = fmtWon(t.profit_loss_krw);
+  $('totalPl').className = 'value ' + signClass(t.profit_loss_krw);
+  $('totalRate').textContent = fmtPct(t.rate_pct);
+  $('totalRate').className = 'value ' + signClass(t.rate_pct);
+
+  heldSymbolsInfo = [...data.stocks, ...data.cash.stocks].map(r => ({ symbol: r['심볼'], name: r['종목'], qty: r['수량'] }));
+  cashSymbolsDraft = new Set(cashSymbols.ok ? cashSymbols.data.symbols || [] : []);
+  renderCashSymbolPicker();
+}
+
+</script>
+<script>
+// 기준 ETF 연결 (보유 ETF → 차트 신호를 판단할 ETF).
+
+let referenceDraft = []; // [{symbol, reference}]
+let referencesLoaded = false;
+
+// 신호를 기준 ETF로 판단한 행에 붙이는 표시 (주간 리포트 공용)
+function referenceTag(r) {
+  return r.reference ? `<span class="ref-tag">기준 ${esc(r.reference)}</span>` : '';
+}
+
+function renderReferenceRows() {
+  const box = $('referenceRows');
+  box.innerHTML = referenceDraft.length ? '' : '<div class="muted" style="font-size:13px; margin-top:8px;">연결이 없습니다.</div>';
+  referenceDraft.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'ref-row';
+    row.innerHTML = `
+      <input data-f="symbol" value="${esc(r.symbol)}" placeholder="보유 ETF (예: COREB)">
+      <span>→</span>
+      <input data-f="reference" value="${esc(r.reference)}" placeholder="기준 ETF (예: QQQ)">
+      <button type="button" class="rb-remove">삭제</button>`;
+    row.querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('input', () => { r[inp.dataset.f] = inp.value; }));
+    row.querySelector('button').addEventListener('click', () => { referenceDraft.splice(i, 1); renderReferenceRows(); });
+    box.appendChild(row);
+  });
+}
+
+async function loadReferences() {
+  const { ok, data } = await getJson('/api/references');
+  referencesLoaded = ok;
+  $('saveReferencesBtn').disabled = !ok; // 못 읽은 상태에서 저장해 기존 설정을 덮어쓰지 않게
+  if (!ok) return;
+  referenceDraft = Object.entries(data.references || {}).map(([symbol, reference]) => ({ symbol, reference }));
+  renderReferenceRows();
+}
+
+$('addReferenceBtn').addEventListener('click', () => {
+  referenceDraft.push({ symbol: '', reference: '' });
+  renderReferenceRows();
+});
+
+$('saveReferencesBtn').addEventListener('click', () => {
+  if (!referencesLoaded) return;
+  const filled = referenceDraft.filter(r => r.symbol.trim() || r.reference.trim());
+  const keys = filled.map(r => r.symbol.trim().toUpperCase());
+  const dup = keys.find((k, i) => keys.indexOf(k) !== i);
+  if (dup) return showMsg($('referenceError'), `'${dup}'이 두 번 등록되었습니다.`);
+  runSave({
+    btn: $('saveReferencesBtn'), errEl: $('referenceError'), savedEl: $('referencesSaved'), url: '/api/references',
+    body: { references: Object.fromEntries(filled.map((r, i) => [keys[i], r.reference.trim()])) },
+    onSuccess: async () => {
+      await loadReferences();
+      await loadCoreStrategy(); // 새 기준으로 신호 다시 계산
+    },
+  });
+});
+
+</script>
+<script>
+// 관심종목.
+
+// ---------- 관심종목 ----------
+// 추가/삭제는 항상 전체 목록을 다시 저장한다(서버가 토스에 실제로 있는 종목인지 확인).
+let watchlistSymbols = [];
+
+function renderWatchlistTable(items) {
+  const tbody = $('watchlistRows');
+  tbody.innerHTML = items.length ? '' : '<tr class="empty-row"><td colspan="4">관심종목이 없습니다. 위에서 검색해서 추가하세요.</td></tr>';
+  items.forEach(it => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${nameWithSymbol(it.name, it.symbol)}</td>
+      <td>${fmtPrice(it.price, it.currency)}</td>
+      <td class="${signClass(it.change_pct)}">${fmtPct(it.change_pct)}</td>
+      <td><button type="button" class="watchlist-remove">삭제</button></td>`;
+    tr.querySelector('.watchlist-remove').addEventListener('click', () => saveWatchlistSymbols(watchlistSymbols.filter(s => s !== it.symbol)));
+    tbody.appendChild(tr);
+  });
+}
+
+async function loadWatchlist() {
+  const { ok, data } = await getJson('/api/watchlist');
+  if (!ok) return;
+  watchlistSymbols = (data.items || []).map(it => it.symbol);
+  renderWatchlistTable(data.items || []);
+}
+
+async function saveWatchlistSymbols(symbols) {
+  hideEl($('watchlistError'));
+  const { ok, data } = await postJson('/api/watchlist', { symbols });
+  if (!ok) return showMsg($('watchlistError'), data.error || '저장에 실패했습니다.');
+  await loadWatchlist();
+}
+
+attachSymbolSearch({
+  input: $('watchlistSearchInput'),
+  suggestions: $('watchlistSuggestions'),
+  tagFor: r => (watchlistSymbols.includes(r.symbol) ? ' · 이미 등록됨' : ''),
+  onPick: r => { if (!watchlistSymbols.includes(r.symbol)) saveWatchlistSymbols([...watchlistSymbols, r.symbol]); },
+});
+
+</script>
+<script>
+// 코어 분할매수: 계산은 전부 서버(core_strategy.py)가 하고, 여기서는 표시와 설정·월봉 수량 저장만 한다.
+
+const CS_PARAM_ROWS = [
+  ['weekly_periods', '주봉 기간'], ['weekly_buy', '첫 사이클 주봉 매수 %'], ['cycle_sell', '2차 이후 매도 %'],
+  ['cycle_buy', '2차 이후 매수 %'], ['monthly_periods', '월봉 기간'], ['monthly_buy', '월봉 매수 %'],
+];
+let csConfig = null;
+
+const csPct = v => (Math.round(v * 10) / 10) + '%';
+const csQty = n => n.toLocaleString('ko-KR') + '주';
+
+function csEventText(e) {
+  if (e.kind === 'monthly_exit') return `월봉 매수분 전량 매도 (비율 ${csPct(e.sell_pct)})`;
+  if (e.kind === 'monthly') return `월봉 ${e.depth}번째 선까지 하향돌파 → 매수 ${csPct(e.buy_pct)}`;
+  if (e.kind === 'cycle_complete') return '주봉 전부 상향돌파 → 다음 사이클';
+  const net = e.buy_pct - e.sell_pct;
+  const detail = e.sell_pct ? ` (매도 ${csPct(e.sell_pct)} · 매수 ${csPct(e.buy_pct)} → 차액 ${net < 0 ? '매도' : '매수'} ${csPct(Math.abs(net))})` : ` → 매수 ${csPct(e.buy_pct)}`;
+  return `주봉 ${e.depth}번째 선까지 하향돌파${detail}`;
+}
+
+function csSignalHtml(r) {
+  if (r.is_start_week) return '<div>시작 주 — <b>부족액</b>만 확인</div>';
+  if (!r.new_events.length) return '<span class="muted">새 신호 없음</span>';
+  return r.new_events.map(e => {
+    let amount = '';
+    if (e.kind === 'monthly_exit') {
+      amount = e.saved_qty == null ? '<br><span class="loss">저장한 월봉 수량 없음 — 실제 산 수량 확인</span>'
+        : `<br><b>${csQty(e.saved_qty)} 매도</b>`;
+    } else if (e.krw > 0) {
+      amount = `<br><b>${e.net_pct < 0 ? '매도' : '매수'} ${fmtWon(e.krw)} (약 ${csQty(e.shares)})</b>`;
+    }
+    return `<div class="cs-signal">${csEventText(e)}${amount}</div>`;
+  }).join('');
+}
+
+// 원화로 계산한 금액을 종목 통화로 표시 (계산에 쓴 환율 그대로 되돌린다)
+const csMoney = (r, krw) => r.usd_krw ? fmtUsd(krw / r.usd_krw) : fmtWon(krw);
+
+function csShortHtml(r) {
+  if (!r.sizing) return '–';
+  return r.sizing.short_krw >= 1 ? `<b>${csMoney(r, r.sizing.short_krw)}</b><br><span class="cs-sub">약 ${csQty(r.sizing.short_shares)}</span>`
+    : '<span class="muted">없음 (초과분은 안 팜)</span>';
+}
+
+function csLotHtml(r) {
+  if (!r.monthly_round) return '<span class="muted">–</span>';
+  const advice = r.sizing ? `권장 약 ${csQty(r.sizing.monthly_shares || 0)}` : '목표 비중 미설정';
+  return `<div class="cs-lot">${advice} · ${r.monthly_saved_qty == null ? '<span class="loss">저장 안 됨</span>' : '저장됨'}<br>
+    <input type="number" min="0" step="any" value="${r.monthly_saved_qty ?? ''}" data-symbol="${esc(r.symbol)}" data-round="${esc(r.monthly_round)}">
+    <button type="button" data-symbol="${esc(r.symbol)}">저장</button></div>`;
+}
+
+function csLineCell(line, unit) {
+  if (!line) return '<span class="muted">데이터 부족</span>';
+  return `<b>${line.period}${unit}</b> ${line.value.toFixed(2)} <span class="${signClass(line.dist_pct)}">${fmtPct(line.dist_pct)}</span>${line.broken ? ' <span class="cs-tag">돌파</span>' : ''}`;
+}
+
+// 통합 표: 열 = 코어 종목, 행 = 상태·신호·금액·선(위에서부터)
+function csTableRows() {
+  const lineRows = (key, label, unit) => [0, 1, 2, 3].map(i => ({
+    label: `${label} ${i + 1}번째 선`, first: i === 0,
+    cell: r => csLineCell(r[key][i], unit), cls: r => (r[key][i]?.broken ? 'cs-broken' : ''),
+  }));
+  return [
+    { label: '판정 종가 (기준)', cell: r => `${esc(r.signal)} ${r.close.toFixed(2)}<br><span class="cs-sub">${esc(r.week)} · 시작 ${esc(r.start_week)}${r.stale ? ' · <span class="loss">이번 주 데이터 없음</span>' : ''}</span>` },
+    { label: '단계', cell: r => `<b>${r.cycle}차</b> · 주봉 ${r.weekly_depth}/4 · 월봉 ${r.monthly_depth}/4` },
+    { label: '진입 비율', cell: r => `<b>${csPct(r.entry_pct)}</b> <span class="cs-sub">주 ${csPct(r.weekly_pct)} + 월 ${csPct(r.monthly_pct)}</span>` },
+    { label: '이번 주 신호', cell: csSignalHtml },
+    { label: '보유', cell: r => `${csMoney(r, r.held.krw)} (${csPct(r.held.pct)})<br><span class="cs-sub">${csQty(r.held.qty)}</span>` },
+    { label: '지금 목표', cell: r => r.sizing ? `${csMoney(r, r.sizing.target_krw)} (${csPct(r.sizing.target_pct)})<br><span class="cs-sub">목표 비중 ${csPct(r.sizing.position_pct)} × 진입 비율</span>` : '<span class="muted">목표 비중 미설정</span>' },
+    { label: '목표까지 부족', cell: csShortHtml },
+    { label: '월봉 실제 매수 수량 (누적)', cell: csLotHtml },
+    ...lineRows('weekly_lines', '주봉', '주선'),
+    ...lineRows('monthly_lines', '월봉', '개월선'),
+  ];
+}
+
+function renderCoreRows(data) {
+  $('csWarnings').innerHTML = data.warnings.map(w => `<div class="cs-warning">${w.kind === 'now' ? '지금 목표까지' : '월봉까지 모두(200%) 사려면'} ${fmtWon(w.need_krw)}이 필요한데 현금(예수금 + 현금 취급 종목)은 ${fmtWon(w.cash_krw)}입니다.</div>`).join('');
+  const box = $('csRows');
+  if (!data.rows.length) {
+    box.innerHTML = '<div class="muted">코어 종목이 없습니다. 설정 메뉴의 "코어 종목 설정"에서 골라 주세요.</div>';
+    return;
+  }
+  const head = data.rows.map(r => `<th>${nameWithSymbol(r.name, r.symbol)}</th>`).join('');
+  const defs = csTableRows();
+  const body = defs.map((d, i) => `<tr class="${d.first ? 'cs-section' : ''}"><th>${d.label}</th>${data.rows.map(r => {
+    if (!r.ok) return i === 0 ? `<td rowspan="${defs.length}" class="loss">${esc(r.reason)}</td>` : '';
+    return `<td class="${d.cls ? d.cls(r) : ''}">${d.cell(r)}</td>`;
+  }).join('')}</tr>`).join('');
+  const history = data.rows.filter(r => r.ok)
+    .flatMap(r => r.events.map(e => ({ ...e, symbol: r.symbol })))
+    .sort((a, b) => b.week.localeCompare(a.week))
+    .map(e => `<li>${esc(e.week)} · ${esc(e.symbol)} · ${e.cycle}차 · ${csEventText(e)}</li>`).join('');
+  box.innerHTML = `<div class="wr-scroll"><table class="cs-table"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="cs-sub">선 가격은 기준 ETF 가격이며 위에 있는 선부터 표시합니다.</div>
+    <details class="settings"><summary>신호 기록</summary><ul class="wr-comments">${history || '<li>없음</li>'}</ul></details>`;
+  box.querySelectorAll('.cs-lot button').forEach(button => button.addEventListener('click', async () => {
+    const input = box.querySelector(`.cs-lot input[data-symbol="${button.dataset.symbol}"]`);
+    hideEl($('csError'));
+    const { ok, data: res } = await postJson('/api/core-strategy-lot',
+      { symbol: input.dataset.symbol, round: input.dataset.round, qty: input.value });
+    if (!ok) return showMsg($('csError'), res.error || '저장하지 못했습니다.');
+    await loadCoreStrategy();
+  }));
+}
+
+function renderCoreSettings(config, rows) {
+  const symbols = [...new Set([...rows.map(r => r.symbol), ...Object.keys(config.position_pct)])];
+  $('csTargets').innerHTML = symbols.map(s => `<div class="cs-param"><label>${esc(s)} 목표 비중 %</label>
+    <input type="number" min="0" max="100" step="0.1" data-target="${esc(s)}" value="${config.position_pct[s] ?? ''}"></div>`).join('');
+  $('csParams').innerHTML = CS_PARAM_ROWS.map(([key, label]) => `<div class="cs-param"><label>${label}</label>
+    ${config[key].map((v, i) => `<input type="number" min="0" step="any" data-key="${key}" data-i="${i}" value="${v}">`).join('')}</div>`).join('');
+}
+
+async function loadCoreStrategy() {
+  hideEl($('csError'));
+  $('csRows').innerHTML = '<div class="muted">계산 중...</div>';
+  const { ok, data } = await getJson('/api/core-strategy');
+  $('csSaveBtn').disabled = !ok;
+  if (!ok) {
+    $('csRows').innerHTML = '';
+    return showMsg($('csError'), data.error || '코어 분할매수를 계산하지 못했습니다.');
+  }
+  csConfig = data.config;
+  renderCoreRows(data);
+  renderCoreSettings(data.config, data.rows);
+}
+
+$('csSaveBtn').addEventListener('click', () => {
+  const config = { ...csConfig, position_pct: {} };
+  document.querySelectorAll('#csTargets input').forEach(i => { if (i.value !== '') config.position_pct[i.dataset.target] = Number(i.value); });
+  CS_PARAM_ROWS.forEach(([key]) => {
+    config[key] = [...document.querySelectorAll(`#csParams input[data-key="${key}"]`)].map(i => Number(i.value));
+  });
+  runSave({ btn: $('csSaveBtn'), errEl: $('csConfigError'), savedEl: $('csSaved'), url: '/api/core-strategy-config',
+    body: { config }, onSuccess: loadCoreStrategy });
+});
+
+</script>
+<script>
+// 주간 리포트: 표·자동 코멘트 렌더링과 구성 설정(그룹·종목·MA 기간) 편집.
+// 계산은 전부 서버(weekly_report.py)가 하고, 여기서는 받은 숫자를 표로 그리기만 한다.
+
+const WR_GROUP_TYPE_LABELS = {
+  basic: '기본',
+  sector: '섹터 (주간 등락)',
+  dividend: '배당주',
+  risk: '위험 신호',
+  fx_account: '원화 계좌 환산 (주가지수 + 환율 2개)',
+  my_account: '내 계좌 (토스 보유종목 자동)',
+};
+const WR_ITEM_KIND_LABELS = {
+  price: '가격',
+  rate: '금리 (%p 변화)',
+  level: '환율·공포지수 (52주 위치)',
+};
+
+function wrNum(v) {
+  return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function wrPctCell(v, suffix = '%') {
+  if (v === null || v === undefined) return '<td>–</td>';
+  const sign = v > 0 ? '+' : '';
+  return `<td class="${signClass(v)}">${sign}${v.toFixed(2)}${suffix}</td>`;
+}
+function wrWeekCell(r) {
+  return r.kind === 'rate' ? wrPctCell(r.change_pt, '%p') : wrPctCell(r.change_pct);
+}
+function wrDrawdownCell(r) {
+  if (r.kind !== 'price') {
+    return `<td>${r.position_52w_pct === null ? '–' : '위치 ' + Math.round(r.position_52w_pct) + '%'}</td>`;
+  }
+  return `<td>${r.drawdown_52w_pct > -0.05 ? '신고가' : r.drawdown_52w_pct.toFixed(1) + '%'}</td>`;
+}
+function wrNearestCell(r) {
+  if (!r.nearest) return `<td>MA 없음 (${r.weeks}주)</td>`;
+  const d = r.nearest.dist_pct;
+  return `<td>${r.nearest.period}주 (${d > 0 ? '+' : ''}${d.toFixed(1)}%)</td>`;
+}
+function wrCrossCell(r) {
+  const parts = r.mas.filter(m => m.cross).map(m =>
+    `<span class="wr-cross ${m.cross}">${m.cross === 'up' ? '▲' : '▼'}${m.period}</span>`);
+  return `<td>${parts.join('')}</td>`;
+}
+function wrSlopeCell(r) {
+  if (r.slope_pct === null) return '<td>–</td>';
+  return `<td>${r.slope_pct > 0.3 ? '↑' : (r.slope_pct < -0.3 ? '↓' : '→')}</td>`;
+}
+function wrOrderCells(r) {
+  if (!r.mas.length) return '<td>–</td><td>–</td>';
+  // 정배열/역배열이면 순서를 다 쓰지 않고 이름만 (표 폭 절약). 섞여 있을 때만 순서를 보여준다.
+  const orderText = r.ma_alignment === 'up' ? '정배열' : (r.ma_alignment === 'down' ? '역배열' : r.ma_order.join('>'));
+  return `<td>${orderText}</td>` + wrBrokenCell(r);
+}
+function wrBrokenCell(r) {
+  if (!r.mas.length) return '<td>–</td>';
+  const n = r.broken.length, total = r.mas.length;
+  // 가격 종목만 색칠: 공포지수·금리·환율은 "선 아래 = 나쁨"이 아니라서 색으로 판단하게 만들지 않는다.
+  let cls = '';
+  if (r.kind === 'price') cls = n === total ? 'broken-all' : (n > 0 ? 'broken-some' : '');
+  const detail = n > 0 && n < total ? ` (${r.broken.join(', ')})` : '';
+  return `<td class="${cls}"><b>${n}/${total}</b>${detail}</td>`;
+}
+
+function wrColumns(type, report) {
+  const slopeTitle = `${report.ma_periods[0]}주선 기울기`;
+  const slopeCols = type === 'basic' ? [] : [slopeTitle];  // 기본 표(지수·장기채)는 기울기 열 없음
+  const tail = ['52주 고점 대비', '최근접 주봉 MA', '크로스', ...slopeCols, 'MA 순서 (1→4위)', '하향돌파'];
+  if (type === 'sector') return ['주간', ...tail];
+  if (type === 'my_account') return ['비중', '주간 (현지)', '주간 (원화)', '기여도', ...tail];
+  if (type === 'dividend') return ['주간', '총수익 주간', '배당률 (연 배당)', `${report.rate.symbol} 대비`, ...tail];
+  // 원화 계좌 환산 표는 현재값·주간 등락만
+  if (type === 'fx_account') return ['현재', '주간'];
+  return ['현재', '주간', ...tail];
+}
+function wrRowCells(type, r) {
+  const slope = type === 'basic' ? '' : wrSlopeCell(r);
+  const tail = wrDrawdownCell(r) + wrNearestCell(r) + wrCrossCell(r) + slope + wrOrderCells(r);
+  if (type === 'my_account') {
+    const head = `<td>${r.weight_pct.toFixed(1)}%</td>`;
+    const krw = wrPctCell(r.krw_change_pct) + wrPctCell(r.contribution_pctp, '%p');
+    // 예수금 줄은 시세가 없어 비중·원화 주간·기여도만
+    if (r.kind === 'cash') return head + '<td>–</td>' + krw + '<td colspan="6"></td>';
+    return head + wrPctCell(r.total_return_pct) + krw + tail;
+  }
+  if (type === 'sector') return wrWeekCell(r) + tail;
+  if (type === 'dividend') {
+    const yld = r.dividend_yield_pct === null ? '<td>–</td>'
+      : `<td>${r.dividend_yield_pct.toFixed(2)}% (${wrNum(r.dividend_ttm)})</td>`;
+    return wrWeekCell(r) + wrPctCell(r.total_return_pct) + yld + wrPctCell(r.spread_pct, '%p') + tail;
+  }
+  const cur = r.kind === 'rate' ? r.close.toFixed(2) + '%' : wrNum(r.close);
+  const head = `<td>${cur}</td>` + wrWeekCell(r);
+  if (type === 'fx_account') return head;
+  return head + tail;
+}
+
+function renderWeeklyReport(report) {
+  const from = report.prev_week_end || '?';
+  $('wrPeriod').innerHTML =
+    `${from} → ${report.week_end}<span class="sub">주별 마지막 거래일 종가 기준 · ${esc(report.generated_at)} 계산</span>`;
+
+  const failed = Object.keys(report.errors);
+  $('wrFailed').textContent = failed.length ? `데이터 못 받은 심볼: ${failed.join(', ')}` : '';
+  $('wrFailed').style.display = failed.length ? 'block' : 'none';
+
+  const p = report.ma_periods;
+  $('wrLegend').innerHTML = [
+    '<b>52주 고점 대비</b>: 최근 1년 최고 종가 대비. 금리·환율·공포지수는 대신 <b>52주 위치</b>(0% = 1년 최저, 100% = 1년 최고).',
+    '<b>최근접 주봉 MA</b>: 설정된 주봉 MA 중 현재가와 가장 가까운 선과 거리.',
+    '<b>크로스</b>: 이번 주에 새로 뚫은 선. ▲ 아래→위 돌파, ▼ 위→아래 이탈.',
+    `<b>${p[0]}주선 기울기</b>: ${p[0]}주 MA의 최근 4주 변화 (±0.3% 이내는 →).`,
+    `<b>MA 순서</b>: 차트 위→아래 순서. ${p.join('>')}이면 정배열(상승 추세), 반대면 역배열(하락 추세).`,
+    `<b>하향돌파</b>: 현재가 위에 있는 MA 개수 = 위에서부터 몇 단계를 깨고 내려왔는지. 0/${p.length} 모든 선 위, ${p.length}/${p.length} 모든 선 아래.`,
+    '공포지수(VIX·MOVE 등)는 해석이 반대 — 모든 선 아래 = 평온, 선을 위로 뚫는 게 경고. 그래서 가격 종목만 색으로 표시합니다.',
+  ].join('<br>');
+
+  const wrap = $('wrGroups');
+  wrap.innerHTML = '';
+  report.groups.forEach((g, i) => {
+    const cols = wrColumns(g.type, report);
+    const rows = g.rows.map(r => {
+      const stale = r.stale ? `<span class="stale">마지막 거래 ${esc(r.last_date)}</span>` : '';
+      const cashTag = r.is_cash && r.kind !== 'cash' ? '<span class="sym">현금 취급</span>' : '';
+      const name = `<td class="nm">${esc(r.label)}<span class="sym">${esc(r.symbol)}</span>${referenceTag(r)}${cashTag}${stale}</td>`;
+      if (r.error) return `<tr>${name}<td class="err" colspan="${cols.length}">데이터 없음: ${esc(r.error)}</td></tr>`;
+      return `<tr>${name}${wrRowCells(g.type, r)}</tr>`;
+    }).join('');
+    let extra = '';
+    if (g.type === 'dividend') extra = `<div class="wr-note">연 배당 = 최근 12개월 실지급 합계(TTM). ${esc(report.rate.symbol)} 대비 = 배당률 − ${esc(report.rate.symbol)} (${report.rate.value === null ? '–' : report.rate.value.toFixed(2) + '%'}). 한국 ETF 분배금은 Yahoo에서 중복 집계될 수 있음.</div>`;
+    if (g.type === 'fx_account' && g.account_pct !== undefined) {
+      const a = g.rows[0].change_pct, b = g.rows[1].change_pct;
+      extra = `<div class="wr-account">원화 환산 주간 ≈ <b class="${signClass(g.account_pct)}">${fmtPct(g.account_pct)}</b>
+        <span class="wr-note">= (1 ${fmtPct(a)}) × (1 ${fmtPct(b)}) − 1</span></div>`;
+    }
+    if (g.type === 'my_account') {
+      if (g.error) extra = `<div class="wr-status error">${esc(g.error)}</div>`;
+      else if (g.account) {
+        const a = g.account;
+        const wk = a.week_krw_pct === null ? '–' : `<b class="${signClass(a.week_krw_pct)}">${fmtPct(a.week_krw_pct)}</b>`;
+        extra = `<div class="wr-account">총 평가 <b>${fmtWon(a.eval_krw)}</b> · 누적 <span class="${signClass(a.rate_pct)}">${fmtPct(a.rate_pct)}</span> (${fmtWon(a.profit_loss_krw)}) · 이번 주 원화 기준 ≈ ${wk}</div>
+          <div class="wr-note">원화 주간 = 해외는 (1 + 배당 포함 주간수익) × (1 + ${esc(report.fx.symbol)} ${report.fx.change_pct === null ? '–' : fmtPct(report.fx.change_pct)}) − 1. 기여도 = 현재 비중 × 원화 주간 — 한 주 동안 보유 수량이 그대로였다고 가정한 근사치.</div>`;
+      }
+    }
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h2>${i + 1}. ${esc(g.title)}</h2>
+      <div class="wr-scroll"><table class="wr-table"><thead><tr><th>종목</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${rows || `<tr class="empty-row"><td colspan="${cols.length + 1}">종목이 없습니다.</td></tr>`}</tbody></table></div>${extra}
+      ${(g.comments || []).length ? `<ul class="wr-comments">${g.comments.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}`;
+    wrap.appendChild(card);
+  });
+}
+
+async function loadWeeklyReport(refresh) {
+  const status = $('wrStatus');
+  const btn = $('wrRefreshBtn');
+  status.className = 'wr-status';
+  status.textContent = '주간 리포트 계산 중... (종목이 많아 몇 초 걸립니다)';
+  status.style.display = 'block';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/weekly-report' + (refresh ? '?refresh=1' : ''));
+    const data = await res.json();
+    if (!res.ok) {
+      status.className = 'wr-status error';
+      status.textContent = data.error || '주간 리포트를 불러오지 못했습니다.';
+      return;
+    }
+    status.style.display = 'none';
+    renderWeeklyReport(data);
+  } catch (e) {
+    status.className = 'wr-status error';
+    status.textContent = '서버에 연결할 수 없습니다.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('wrRefreshBtn').addEventListener('click', () => loadWeeklyReport(true));
+
+// ---------------------------------------------------------------------------
+// 주간 리포트 구성 설정 (그룹·종목·MA 기간) — 코드 수정 없이 화면에서 편집
+// ---------------------------------------------------------------------------
+let wrDraft = null;
+let wrDefault = null;
+
+function wrOptions(labels, selected) {
+  return Object.entries(labels).map(([v, l]) =>
+    `<option value="${v}"${v === selected ? ' selected' : ''}>${esc(l)}</option>`).join('');
+}
+
+function renderWeeklyReportEditor() {
+  $('wrPeriods').value = wrDraft.ma_periods.join(', ');
+  $('wrBenchmark').value = wrDraft.benchmark;
+  $('wrRateSymbol').value = wrDraft.rate_symbol;
+  $('wrFxSymbol').value = wrDraft.fx_symbol;
+  $('wrNearPct').value = wrDraft.comment_rules.near_ma_pct;
+  $('wrTopN').value = wrDraft.comment_rules.sector_top_n;
+  const box = $('wrGroupEditor');
+  box.innerHTML = '';
+  wrDraft.groups.forEach((g, gi) => {
+    const el = document.createElement('div');
+    el.className = 'wr-group';
+    el.innerHTML = `
+      <div class="wr-group-head">
+        <input data-f="title" value="${esc(g.title)}" placeholder="그룹 이름">
+        <select data-f="type">${wrOptions(WR_GROUP_TYPE_LABELS, g.type)}</select>
+        <button type="button" class="rb-remove" data-act="up" title="위로">↑</button>
+        <button type="button" class="rb-remove" data-act="down" title="아래로">↓</button>
+        <button type="button" class="rb-remove" data-act="remove-group">그룹 삭제</button>
+      </div>
+      <div class="wr-items"></div>
+      ${g.type === 'my_account' ? '<div class="rb-hint" style="margin-top:6px;">종목은 토스 보유종목으로 자동으로 채워집니다.</div>'
+        : '<button type="button" class="rb-add" data-act="add-item">+ 종목</button>'}`;
+    const items = el.querySelector('.wr-items');
+    g.items.forEach((it, ii) => {
+      const row = document.createElement('div');
+      row.className = 'wr-item-row';
+      row.innerHTML = `
+        <input class="sym" data-f="symbol" value="${esc(it.symbol)}" placeholder="심볼">
+        <input class="lbl" data-f="label" value="${esc(it.label)}" placeholder="표시 이름">
+        <select data-f="kind">${wrOptions(WR_ITEM_KIND_LABELS, it.kind)}</select>
+        <button type="button" class="rb-remove">삭제</button>`;
+      row.querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('input', () => { it[inp.dataset.f] = inp.value; }));
+      row.querySelector('button').addEventListener('click', () => { g.items.splice(ii, 1); renderWeeklyReportEditor(); });
+      items.appendChild(row);
+    });
+    el.querySelectorAll('.wr-group-head [data-f]').forEach(inp => inp.addEventListener('input', () => {
+      g[inp.dataset.f] = inp.value;
+      if (inp.dataset.f === 'type') { if (g.type === 'my_account') g.items = []; renderWeeklyReportEditor(); }
+    }));
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+      const act = b.dataset.act;
+      if (act === 'add-item') g.items.push({ symbol: '', label: '', kind: 'price' });
+      if (act === 'remove-group') wrDraft.groups.splice(gi, 1);
+      if (act === 'up' && gi > 0) [wrDraft.groups[gi - 1], wrDraft.groups[gi]] = [wrDraft.groups[gi], wrDraft.groups[gi - 1]];
+      if (act === 'down' && gi < wrDraft.groups.length - 1) [wrDraft.groups[gi + 1], wrDraft.groups[gi]] = [wrDraft.groups[gi], wrDraft.groups[gi + 1]];
+      renderWeeklyReportEditor();
+    }));
+    box.appendChild(el);
+  });
+}
+
+async function loadWeeklyReportConfig() {
+  const res = await fetch('/api/weekly-report-config');
+  if (!res.ok) return;
+  const data = await res.json();
+  wrDraft = structuredClone(data.config);
+  wrDefault = data.default;
+  renderWeeklyReportEditor();
+}
+
+$('wrAddGroupBtn').addEventListener('click', () => {
+  wrDraft.groups.push({ title: '새 그룹', type: 'basic', items: [] });
+  renderWeeklyReportEditor();
+});
+$('wrResetBtn').addEventListener('click', () => {
+  wrDraft = structuredClone(wrDefault);
+  renderWeeklyReportEditor();
+});
+$('wrSaveBtn').addEventListener('click', () => {
+  const config = {
+    ...wrDraft,
+    ma_periods: $('wrPeriods').value.split(/[,\s]+/).filter(Boolean).map(Number),
+    benchmark: $('wrBenchmark').value.trim(),
+    rate_symbol: $('wrRateSymbol').value.trim(),
+    fx_symbol: $('wrFxSymbol').value.trim(),
+    comment_rules: {
+      near_ma_pct: Number($('wrNearPct').value),
+      sector_top_n: Number($('wrTopN').value),
+    },
+    groups: wrDraft.groups.map(g => ({ ...g, items: g.items.filter(it => it.symbol.trim()) })),
+  };
+  runSave({
+    btn: $('wrSaveBtn'), errEl: $('wrConfigError'), savedEl: $('wrSaved'), url: '/api/weekly-report-config',
+    body: { config }, busyText: '확인 중...',
+    onSuccess: data => {
+      wrDraft = structuredClone(data.config);
+      renderWeeklyReportEditor();
+      loadWeeklyReport(false);
+    },
+  });
+});
+
+</script>
+<script>
+// 거래 페이지: 올해 체결 내역·실현 손익·배당 추정 (조회 전용).
+
+// ---------- 올해 체결 내역 ----------
+function fmtNative(v, currency) {
+  return currency === 'USD' ? fmtUsd(v) : fmtWon(v);
+}
+
+function renderTrades(data) {
+  const s = data.summary;
+  $('tradesPeriod').textContent = data.fills.length
+    ? `${data.year}년 · ${(s.first_filled_at || '').slice(0, 10)} ~ ${(s.last_filled_at || '').slice(0, 10)}`
+    : `${data.year}년 체결 내역이 없습니다.`;
+  // 국내→해외, 매수→매도 순서로 한 줄씩
+  const order = k => (k.currency === 'USD' ? 2 : 0) + (k.side === 'SELL' ? 1 : 0);
+  $('tradesSummaryRows').innerHTML = [...s.by_kind].sort((a, b) => order(a) - order(b)).map(k => `<tr>
+      <td>${k.currency === 'USD' ? '해외' : '국내'} ${k.side === 'BUY' ? '<span class="profit">매수</span>' : '<span class="loss">매도</span>'}</td>
+      <td>${k.count}건</td><td>${fmtNative(k.amount, k.currency)}</td><td>${fmtNative(k.commission, k.currency)}</td>
+      <td>${k.tax ? fmtNative(k.tax, k.currency) : '–'}</td></tr>`).join('');
+  renderRealized(data.realized);
+  $('tradesRows').innerHTML = data.fills.map(f => `<tr>
+      <td>${esc(f.filled_at.slice(0, 16).replace('T', ' '))}</td>
+      <td>${nameWithSymbol(f.name, f.symbol)}</td>
+      <td class="${f.side === 'BUY' ? 'profit' : 'loss'}">${f.side === 'BUY' ? '매수' : '매도'}</td>
+      <td>${f.quantity.toLocaleString('ko-KR', { maximumFractionDigits: 6 })}</td>
+      <td>${fmtPrice(f.price, f.currency)}</td>
+      <td>${fmtNative(f.amount, f.currency)}</td>
+      <td>${fmtNative(f.commission, f.currency)}</td>
+      <td>${f.tax ? fmtNative(f.tax, f.currency) : '–'}</td>
+      <td>${esc(f.settlement_date || '–')}</td></tr>`).join('');
+}
+
+function renderRealized(r) {
+  if (!r) {
+    $('realizedSummary').innerHTML = '<div class="loss">환율을 불러오지 못해 실현 손익을 계산하지 못했어요.</div>';
+    $('realizedRows').innerHTML = '';
+    return;
+  }
+  const warn = [];
+  if (r.missing_buys.length) {
+    warn.push(`매수 기록보다 많이 판 매도가 있어요(${r.missing_buys.map(m => `${esc(m.symbol)} ${m.quantity}주`).join(', ')}) — ` +
+      '예전 거래가 API에 없거나 입고된 주식일 수 있어요. 이 매도는 합계에서 빠졌어요.');
+  }
+  if (r.missing_fx.length) warn.push(`환율 기록이 없는 날짜(${r.missing_fx.slice(0, 3).map(esc).join(', ')}${r.missing_fx.length > 3 ? ' 등' : ''})의 거래는 합계에서 빠졌어요.`);
+  $('realizedSummary').innerHTML =
+    `<div><span class="label">${r.year}년 실현 손익</span><b class="${signClass(r.total_gain_krw)}">${fmtWon(r.total_gain_krw)}</b>` +
+    ` <span class="muted">(매도 ${r.sells.length}건${r.unknown_count ? `, 계산 못 한 ${r.unknown_count}건 제외` : ''})</span></div>` +
+    warn.map(w => `<div class="loss" style="font-size:12px;">${w}</div>`).join('');
+  $('realizedRows').innerHTML = [...r.sells].reverse().map(s => `<tr>
+      <td>${esc(s.settlement_date)}</td><td>${nameWithSymbol(s.name || s.symbol, s.symbol)}</td>
+      <td>${s.quantity.toLocaleString('ko-KR', { maximumFractionDigits: 6 })}</td>
+      <td>${s.proceeds_krw == null ? '–' : fmtWon(s.proceeds_krw)}</td>
+      <td>${s.cost_krw == null ? '<span class="loss">기록 없음</span>' : fmtWon(s.cost_krw)}</td>
+      <td class="${signClass(s.gain_krw || 0)}">${s.gain_krw == null ? '–' : fmtWon(s.gain_krw)}</td>
+      <td>${s.fx == null ? '–' : s.fx.toLocaleString('en-US', { maximumFractionDigits: 2 })}</td></tr>`).join('')
+    || '<tr class="empty-row"><td colspan="7">올해 해외 매도가 없습니다.</td></tr>';
+}
+
+async function loadTrades() {
+  const status = $('tradesStatus');
+  status.className = 'wr-status';
+  status.textContent = '체결 내역 불러오는 중...';
+  status.style.display = 'block';
+  try {
+    const { ok, data } = await getJson('/api/trades');
+    if (!ok) {
+      status.className = 'wr-status error';
+      status.textContent = data.error || '체결 내역을 불러오지 못했습니다.';
+      return;
+    }
+    hideEl(status);
+    renderTrades(data);
+  } catch (e) {
+    status.className = 'wr-status error';
+    status.textContent = '서버에 연결할 수 없습니다.';
+  }
+}
+
+// ---------- 올해 배당 (추정) ----------
+async function loadDividends() {
+  const status = $('dividendsStatus');
+  status.className = 'wr-status';
+  status.textContent = '배당 추정 중... (종목별 Yahoo 기록을 받아 몇 초 걸려요)';
+  status.style.display = 'block';
+  try {
+    const { ok, data } = await getJson('/api/dividends');
+    if (!ok) {
+      status.className = 'wr-status error';
+      status.textContent = data.error || '배당을 추정하지 못했습니다.';
+      return;
+    }
+    hideEl(status);
+    const line = (label, value) => `<div><span class="label">${label}</span>${value}</div>`;
+    $('dividendsSummary').innerHTML =
+      line(`${data.year}년 배당 (세전)`, `<b>${fmtWon(data.total_gross_krw)}</b> <span class="muted">${data.rows.length}건</span>`) +
+      line('원천징수', `${fmtWon(data.total_withheld_krw)} <span class="muted">(미국 15% · 국내 15.4%, 받을 때 이미 떼임)</span>`) +
+      line('세후 입금 (추정)', `<b class="profit">${fmtWon(data.total_net_krw)}</b>`) +
+      data.notes.map(n => `<div class="muted" style="font-size:12px;">${esc(n)}</div>`).join('');
+    $('dividendsRows').innerHTML = data.rows.map(r => `<tr>
+        <td>${esc(r.ex_date)}</td><td>${nameWithSymbol(r.name || r.symbol, r.symbol)}</td>
+        <td>${r.shares.toLocaleString('ko-KR', { maximumFractionDigits: 6 })}</td>
+        <td>${r.currency === 'USD' ? '$' + r.per_share.toFixed(4) : fmtWon(r.per_share)}</td>
+        <td>${fmtNative(r.gross, r.currency)}</td>
+        <td>${r.withheld_krw == null ? '–' : fmtWon(r.withheld_krw)} <span class="muted">(${r.withholding_pct}%)</span></td>
+        <td>${r.net_krw == null ? '–' : fmtWon(r.net_krw)}</td></tr>`).join('')
+      || '<tr class="empty-row"><td colspan="7">올해 배당 기록이 없습니다.</td></tr>';
+  } catch (e) {
+    status.className = 'wr-status error';
+    status.textContent = '서버에 연결할 수 없습니다.';
+  }
+}
+
+</script>
+<script>
+// 로그인/로그아웃, 페이지 탭, 첫 로딩. 마지막에 로드된다(다른 화면 스크립트의 load* 함수를 부름).
+
+function showLoggedIn() {
+  document.body.classList.add('app'); // 로그인 화면은 가운데 정렬, 로그인 뒤에는 메뉴가 있는 전체 화면
+  $('loginCard').style.display = 'none';
+  $('connectedView').style.display = 'block';
+  $('logoutBtn').style.display = 'inline-block';
+}
+
+function showLoggedOut() {
+  document.body.classList.remove('app');
+  $('loginCard').style.display = 'block';
+  $('connectedView').style.display = 'none';
+  $('logoutBtn').style.display = 'none';
+}
+
+async function enterDashboard() {
+  showLoggedIn();
+  await Promise.all([loadHoldings(), loadRebalanceConfig(), loadReferences(), loadWatchlist(), loadCoreStrategy()]);
+}
+
+async function loginWith(body) {
+  const btn = $('loginBtn');
+  const error = $('loginError');
+  hideEl(error);
+  btn.disabled = true;
+  btn.textContent = '연결 중...';
+  try {
+    const { ok, data } = await postJson('/api/login', body);
+    if (!ok) { showMsg(error, data.error || '로그인에 실패했습니다.'); return false; }
+    $('appKey').value = '';
+    $('appSecret').value = '';
+    await enterDashboard();
+    return true;
+  } catch (e) {
+    showMsg(error, '서버에 연결할 수 없습니다.');
+    return false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '로그인';
+  }
+}
+
+async function checkSession() {
+  const { data } = await getJson('/api/session');
+  $('rememberRow').style.display = data.keychain_supported ? '' : 'none';
+  $('forgetBtn').style.display = data.saved_credentials ? '' : 'none';
+  if (data.logged_in) return enterDashboard();
+  showLoggedOut();
+  if (data.saved_credentials) await loginWith({ use_saved: true });   // 저장된 키로 자동 로그인(실패하면 입력 화면 그대로)
+}
+
+$('loginBtn').addEventListener('click', async () => {
+  const app_key = $('appKey').value.trim();
+  const app_secret = $('appSecret').value.trim();
+  if (!app_key || !app_secret) return showMsg($('loginError'), '앱키와 시크릿을 모두 입력하세요.');
+  await loginWith({ app_key, app_secret, remember: $('rememberKeys').checked });
+});
+
+$('forgetBtn').addEventListener('click', async () => {
+  const { ok, data } = await postJson('/api/forget-credentials', {});
+  if (!ok) return showMsg($('loginError'), data.error || '삭제하지 못했습니다.');
+  $('forgetBtn').style.display = 'none';
+  hideEl($('loginError'));
+});
+
+$('appSecret').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('loginBtn').click();
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  await fetch('/api/logout', { method: 'POST' });
+  showLoggedOut();
+});
+
+// 왼쪽 메뉴. 주간 리포트·거래는 처음 열 때만 불러오고, 리포트 구성은 설정을 처음 열 때 불러온다.
+const PAGES = { summary: 'pageSummary', assets: 'pageAssets', core: 'pageCore', report: 'pageReport',
+  trades: 'pageTrades', settings: 'pageSettings' };
+const pageLoaded = {};
+const PAGE_LOADERS = {
+  report: () => loadWeeklyReport(false),
+  trades: () => { loadTrades(); loadDividends(); },
+  settings: () => loadWeeklyReportConfig(),
+};
+document.querySelectorAll('.page-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const page = tab.dataset.page;
+    document.querySelectorAll('.page-tab').forEach(t => t.classList.toggle('active', t === tab));
+    Object.entries(PAGES).forEach(([key, id]) => { $(id).style.display = key === page ? '' : 'none'; });
+    $('pageTitle').textContent = tab.textContent;
+    if (page === 'summary') Object.values(charts).forEach(chart => chart.resize()); // 숨겨져 있던 도넛 크기 다시 계산
+    if (PAGE_LOADERS[page] && !pageLoaded[page]) {
+      pageLoaded[page] = true;
+      PAGE_LOADERS[page]();
+    }
+  });
+});
+
+checkSession();
+
+</script>
+</body>
+</html>
